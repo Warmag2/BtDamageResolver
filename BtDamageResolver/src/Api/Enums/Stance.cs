@@ -8,24 +8,38 @@ namespace Faemiyah.BtDamageResolver.Api.Enums;
 [Serializable]
 public enum Stance
 {
-    // For all units
+    /// <summary>
+    /// Normal stance for all units
+    /// </summary>
     Normal,
 
-    // For mechs
+    /// <summary>
+    /// Crouching stance for mechs
+    /// </summary>
     Crouch,
 
-    // For infantry, -2 to hit
+    /// <summary>
+    /// Dug-in stance for infantry. +2 to hit against
+    /// </summary>
     DugIn,
 
-    // -1 to hit for infantry, various effects for mechs
+    /// <summary>
+    /// Prone stance for infantry and mechs. +1 to hit against. Various effects for mechs
+    /// </summary>
     Prone,
 
-    // For infantry, only gives no protection but provides a -1 to hit
+    /// <summary>
+    /// Light cover stance for infantry. Gives no damage protection but +1 to hit against
+    /// </summary>
     Light,
 
-    // As above, but blocks 50% of damage
+    /// <summary>
+    /// Hardened cover stance for infantry. As above, but blocks 50% of damage
+    /// </summary>
     Hardened,
 
-    // As above, but blocks 75% of damage
+    /// <summary>
+    /// Heavy cover stance for infantry. As above, but blocks 75% of damage
+    /// </summary>
     Heavy
 }

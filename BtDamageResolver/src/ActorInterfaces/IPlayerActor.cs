@@ -7,7 +7,7 @@ using Orleans;
 namespace Faemiyah.BtDamageResolver.ActorInterfaces;
 
 /// <summary>
-/// Interface for the Unit actor.
+/// Interface for the Player actor.
 /// </summary>
 public interface IPlayerActor : IGrainWithStringKey
 {
@@ -77,13 +77,24 @@ public interface IPlayerActor : IGrainWithStringKey
     Task<bool> LeaveGame(Guid authenticationToken);
 
     /// <summary>
-    /// Leave the current game.
+    /// Leave the given game, if this player is still in it.
     /// </summary>
     /// <remarks>
     /// Overload for game actors to use without authentication.
     /// </remarks>
-    /// <returns><b>True</b> if the client successfully left the game, <b>false</b> otherwise.</returns>
-    Task<bool> LeaveGame();
+    /// <param name="gameId">The game to leave. If the player is no longer in this game, nothing is done.</param>
+    /// <returns><b>True</b> if the client successfully left the game or was no longer in it, <b>false</b> otherwise.</returns>
+    Task<bool> LeaveGame(string gameId);
+
+    /// <summary>
+    /// Receive an authoritative player state from the game, e.g. after a unit has been moved between players.
+    /// </summary>
+    /// <remarks>
+    /// For game actors to use without authentication.
+    /// </remarks>
+    /// <param name="playerState">The player state from the game.</param>
+    /// <returns><b>True</b> if the player state was newer and was stored, <b>false</b> otherwise.</returns>
+    Task<bool> ReceivePlayerState(PlayerState playerState);
 
     /// <summary>
     /// Request a full list of damage reports from the game the player is currently connected to.
@@ -142,6 +153,6 @@ public interface IPlayerActor : IGrainWithStringKey
     /// </summary>
     /// <param name="authenticationToken">The authentication token.</param>
     /// <param name="playerState">A <see cref="PlayerState"/> object containing the new state for this player.</param>
-    /// <returns><b>True</b> if the player state was successfully updated and the game accepted it, <b>false</b> otherwise.</returns>
+    /// <returns><b>True</b> if the player state was accepted (including no-op updates with an older timestamp), <b>false</b> if it was rejected.</returns>
     Task<bool> SendPlayerState(Guid authenticationToken, PlayerState playerState);
 }

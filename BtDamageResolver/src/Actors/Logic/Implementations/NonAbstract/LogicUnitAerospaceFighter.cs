@@ -37,10 +37,4 @@ public class LogicUnitAerospaceFighter : LogicUnitAerospace
     {
         return PaperDollType.AerospaceFighter;
     }
-
-    /// <inheritdoc />
-    public override bool IsHeatTracking()
-    {
-        return true;
-    }
 }

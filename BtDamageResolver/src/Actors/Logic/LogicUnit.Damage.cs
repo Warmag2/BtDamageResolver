@@ -1,9 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Actors.Logic.Entities;
-using Faemiyah.BtDamageResolver.Actors.Logic.Extensions;
 using Faemiyah.BtDamageResolver.Actors.Logic.Interfaces;
 using Faemiyah.BtDamageResolver.Api.Entities;
 using Faemiyah.BtDamageResolver.Api.Enums;
@@ -16,7 +14,7 @@ namespace Faemiyah.BtDamageResolver.Actors.Logic;
 public partial class LogicUnit
 {
     /// <inheritdoc />
-    public async Task<DamageReport> ResolveDamageInstance(DamageInstance damageInstance, Phase phase, bool selfDamage)
+    public DamageReport ResolveDamageInstance(DamageInstance damageInstance, Phase phase, bool selfDamage)
     {
         var damageReport = new DamageReport
         {
@@ -37,7 +35,7 @@ public partial class LogicUnit
 
         var damagePackets = Clusterize(damageInstance.ClusterSize, transformedDamage, [damageInstance.SpecialDamage]);
 
-        await ApplyDamagePackets(damageReport, Guid.Empty, damagePackets, new FiringSolution { Cover = damageInstance.Cover, Direction = damageInstance.Direction, Target = damageInstance.UnitId }, 0);
+        ApplyDamagePackets(damageReport, Guid.Empty, damagePackets, new FiringSolution { Cover = damageInstance.Cover, Direction = damageInstance.Direction, Target = damageInstance.UnitId }, null);
 
         return damageReport;
     }
@@ -49,9 +47,10 @@ public partial class LogicUnit
     }
 
     /// <inheritdoc />
-    public virtual Task<int> TransformDamageBasedOnUnitType(DamageReport damageReport, Guid damageOwnerId, CombatAction combatAction, int damage)
+    public virtual int TransformDamageBasedOnUnitType(DamageReport damageReport, Guid damageOwnerId, CombatAction combatAction, int damage)
     {
-        return Task.FromResult(damage);
+        // Heat-tracking units take the heat instead of extra damage from heat-inflicting weapons
+        return IsHeatTracking() ? damage : ResolveHeatExtraDamage(damageReport, damageOwnerId, combatAction, damage);
     }
 
     /// <summary>
@@ -62,19 +61,19 @@ public partial class LogicUnit
     /// <param name="combatAction">The combat action.</param>
     /// <param name="singleFireDamageCalculation">A task that calculates the damage of a single fire instance.</param>
     /// <returns>The total damage by rapid fire action.</returns>
-    protected async Task<int> RapidFireWrapper(DamageReport damageReport, ILogicUnit target, CombatAction combatAction, Func<Task<int>> singleFireDamageCalculation)
+    protected int RapidFireWrapper(DamageReport damageReport, ILogicUnit target, CombatAction combatAction, Func<int> singleFireDamageCalculation)
     {
         if (combatAction.Weapon.HasFeature(WeaponFeature.Rapid, out var rapidFeatureEntry))
         {
             var maxHits = MathExpression.Parse(rapidFeatureEntry.Data);
             damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, Unit.Id, "Rapid fire weapon potential maximum number of hits", maxHits));
-            var hits = await ResolveClusterValue(damageReport, target, combatAction, maxHits, 0);
+            var hits = ResolveClusterValue(damageReport, target, combatAction, maxHits, 0);
             damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, Unit.Id, "Rapid fire weapon number of hits", hits));
 
             var damage = 0;
             for (var ii = 0; ii < hits; ii++)
             {
-                damage += await singleFireDamageCalculation();
+                damage += singleFireDamageCalculation();
             }
 
             damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, Unit.Id, "Total damage after calculating all hits", damage));
@@ -82,7 +81,7 @@ public partial class LogicUnit
             return damage;
         }
 
-        return await singleFireDamageCalculation();
+        return singleFireDamageCalculation();
     }
 
     /// <summary>
@@ -91,7 +90,7 @@ public partial class LogicUnit
     /// <param name="target">The target unit logic.</param>
     /// <param name="combatAction">The combat action to resolve.</param>
     /// <returns>The damage report caused by the combat action, if any. Returns null for no action.</returns>
-    protected async Task<DamageReport> ResolveCombatAction(ILogicUnit target, CombatAction combatAction)
+    protected DamageReport ResolveCombatAction(ILogicUnit target, CombatAction combatAction)
     {
         var damageReport = new DamageReport
         {
@@ -105,10 +104,10 @@ public partial class LogicUnit
         };
 
         // First, we must determine the total amount of damage dealt
-        var damageAmount = await ResolveTotalOutgoingDamage(damageReport, target, combatAction);
+        var damageAmount = ResolveTotalOutgoingDamage(damageReport, target, combatAction);
 
         // Then we transform the damage based on the target unit type
-        damageAmount = await target.TransformDamageBasedOnUnitType(damageReport, Unit.Id, combatAction, damageAmount);
+        damageAmount = target.TransformDamageBasedOnUnitType(damageReport, Unit.Id, combatAction, damageAmount);
 
         // Then we transform the damage based on the target cover
         damageAmount = target.TransformDamageBasedOnStance(damageReport, Unit.Id, damageAmount);
@@ -126,7 +125,7 @@ public partial class LogicUnit
         damagePackets = TransformDamagePacketsBasedOnTargetType(damageReport, damagePackets, target);
 
         // Finally, apply damage packets
-        await target.ApplyDamagePackets(damageReport, Unit.Id, damagePackets, combatAction.FiringSolution, combatAction.MarginOfSuccess);
+        target.ApplyDamagePackets(damageReport, Unit.Id, damagePackets, combatAction.FiringSolution, combatAction.MarginOfSuccess);
 
         return damageReport;
     }
@@ -137,11 +136,11 @@ public partial class LogicUnit
     /// <param name="target">The target unit logic.</param>
     /// <param name="combatAction">The combat action to resolve.</param>
     /// <returns>The damage report caused by the combat action on the attacking unit, if any. Returns null for no action.</returns>
-    protected async Task<DamageReport> ResolveCombatActionSelf(ILogicUnit target, CombatAction combatAction)
+    protected DamageReport ResolveCombatActionSelf(ILogicUnit target, CombatAction combatAction)
     {
         var damageReport = new DamageReport
         {
-            Phase = combatAction.Weapon.Type == WeaponType.Melee ? Phase.Melee : Phase.Weapon,
+            Phase = combatAction.Weapon.UsePhase,
             DamagePaperDoll = GetDamagePaperDoll(this, combatAction.Weapon.AttackType, combatAction.FiringSolution.Direction, []),
             FiringUnitIds = [Unit.Id],
             FiringUnitNames = new() { { Unit.Id, Unit.Name } },
@@ -164,13 +163,13 @@ public partial class LogicUnit
                     UnitType.BattleArmor or
                     UnitType.Building or
                     UnitType.Infantry
-                    => $"{Unit.Tonnage}/10",
-                    _ => $"{target.Unit.Tonnage}/10",
+                    => $"Ceil({Unit.Tonnage}/10)",
+                    _ => $"Ceil({target.Unit.Tonnage}/10)",
                 };
                 var attackerDamageCharge = MathExpression.Parse(attackerDamageStringCharge);
 
                 damageReport.Merge(
-                    await ResolveDamageInstance(
+                    ResolveDamageInstance(
                         new DamageInstance
                         {
                             AttackType = AttackType.Normal,
@@ -202,7 +201,7 @@ public partial class LogicUnit
                     MathExpression.Parse($"{Unit.Tonnage}/10") :
                     MathExpression.Parse($"{Unit.Tonnage}/5");
                 damageReport.Merge(
-                    await ResolveDamageInstance(
+                    ResolveDamageInstance(
                         new DamageInstance
                         {
                             AttackType = AttackType.Kick,
@@ -224,9 +223,10 @@ public partial class LogicUnit
             else
             {
                 damageReport.Log(new AttackLogEntry(AttackLogEntryType.Information, Unit.Id, "Attacker falls onto its back due to a failed DFA attack"));
-                var attackerDamageDfa = MathExpression.Parse($"2*Ceil({Unit.Tonnage}/10)");
+                // Falling damage as if falling two levels: Ceil(tonnage/10) * (levels + 1)
+                var attackerDamageDfa = MathExpression.Parse($"3*Ceil({Unit.Tonnage}/10)");
                 damageReport.Merge(
-                    await ResolveDamageInstance(
+                    ResolveDamageInstance(
                         new DamageInstance
                         {
                             AttackType = AttackType.Normal,
@@ -241,20 +241,20 @@ public partial class LogicUnit
                         true));
             }
 
-            damageReport.Merge(await CheckWeakLegs(combatAction));
+            damageReport.Merge(CheckWeakLegs(combatAction));
 
             return damageReport;
         }
 
         if (combatAction.Weapon.HasFeature(WeaponFeature.MeleeKick, out _))
         {
-            damageReport.Merge(await CheckWeakLegs(combatAction));
+            damageReport.Merge(CheckWeakLegs(combatAction));
 
             if (!combatAction.HitHappened)
             {
                 damageReport.Log(new AttackLogEntry(AttackLogEntryType.Information, Unit.Id, "Attacker must make a piloting skill roll because of a missed kick attack"));
                 damageReport.Merge(
-                await ResolveDamageInstance(
+                ResolveDamageInstance(
                     new DamageInstance
                     {
                         AttackType = AttackType.Normal,
@@ -308,16 +308,16 @@ public partial class LogicUnit
     /// <param name="target">The target unit logic.</param>
     /// <param name="combatAction">The combat action.</param>
     /// <returns>The total outgoing damage.</returns>
-    protected virtual async Task<int> ResolveTotalOutgoingDamage(DamageReport damageReport, ILogicUnit target, CombatAction combatAction)
+    protected virtual int ResolveTotalOutgoingDamage(DamageReport damageReport, ILogicUnit target, CombatAction combatAction)
     {
         // Most units can charge, and mech units can make other melee attacks. Resolve their damage here.
         if (combatAction.Weapon.Type == WeaponType.Melee)
         {
-            return await RapidFireWrapper(damageReport, target, combatAction, () => ResolveTotalOutgoingDamageMelee(damageReport, combatAction));
+            return RapidFireWrapper(damageReport, target, combatAction, () => ResolveTotalOutgoingDamageMelee(damageReport, combatAction));
         }
         else
         {
-            return await RapidFireWrapper(damageReport, target, combatAction, () => ResolveTotalOutgoingDamageInternal(damageReport, target, combatAction));
+            return RapidFireWrapper(damageReport, target, combatAction, () => ResolveTotalOutgoingDamageInternal(damageReport, target, combatAction));
         }
     }
 
@@ -387,6 +387,12 @@ public partial class LogicUnit
 
     private List<DamagePacket> TransformDamagePacketsBasedOnWeaponFeatures(DamageReport damageReport, List<DamagePacket> damagePackets, ILogicUnit target, CombatAction combatAction)
     {
+        // A hit with no damage and no special damage produces no packets, so there is nothing to attach features to
+        if (damagePackets.Count == 0)
+        {
+            return damagePackets;
+        }
+
         if (combatAction.Weapon.HasFeature(WeaponFeature.ArmorPiercing, out var armourPiercingEntry) && target.CanTakeCriticalHits())
         {
             damagePackets[0].SpecialDamageEntries.Add(new SpecialDamageEntry { Data = armourPiercingEntry.Data, Type = SpecialDamageType.Critical });
@@ -402,13 +408,13 @@ public partial class LogicUnit
         return damagePackets;
     }
 
-    private async Task<DamageReport> CheckWeakLegs(CombatAction combatAction)
+    private DamageReport CheckWeakLegs(CombatAction combatAction)
     {
         if (Unit.HasFeature(UnitFeature.WeakLegs))
         {
             var damageReport = new DamageReport
             {
-                Phase = combatAction.Weapon.Type == WeaponType.Melee ? Phase.Melee : Phase.Weapon,
+                Phase = combatAction.Weapon.UsePhase,
                 DamagePaperDoll = GetDamagePaperDoll(this, AttackType.Kick, Direction.Front, []),
                 FiringUnitIds = [Unit.Id],
                 FiringUnitNames = new() { { Unit.Id, Unit.Name } },
@@ -418,7 +424,7 @@ public partial class LogicUnit
             };
 
             damageReport.Log(new AttackLogEntry(AttackLogEntryType.Information, Unit.Id, "Attacker has weak legs and its attack forces a critical threat check."));
-            await ApplyDamagePackets(
+            ApplyDamagePackets(
                 damageReport,
                 Unit.Id,
                 [new() { Damage = 0, SpecialDamageEntries = [new() { Data = "0", Type = SpecialDamageType.Critical }] }],
@@ -426,7 +432,7 @@ public partial class LogicUnit
                 {
                     Cover = Cover.None, Direction = Direction.Front, Target = Unit.Id
                 },
-                0);
+                null);
 
             return damageReport;
         }
@@ -434,7 +440,7 @@ public partial class LogicUnit
         return null;
     }
 
-    private async Task<int> ResolveTotalOutgoingDamageInternal(DamageReport damageReport, ILogicUnit target, CombatAction combatAction)
+    private int ResolveTotalOutgoingDamageInternal(DamageReport damageReport, ILogicUnit target, CombatAction combatAction)
     {
         if (combatAction.Weapon.HasFeature(WeaponFeature.Cluster, out _))
         {
@@ -442,7 +448,7 @@ public partial class LogicUnit
 
             damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, Unit.Id, "Total cluster modifier", clusterBonus));
 
-            return combatAction.Weapon.ClusterDamage * await ResolveClusterValue(damageReport, target, combatAction, combatAction.Weapon.Damage[combatAction.RangeBracket], clusterBonus);
+            return combatAction.Weapon.ClusterDamage * ResolveClusterValue(damageReport, target, combatAction, combatAction.Weapon.Damage[combatAction.RangeBracket], clusterBonus);
         }
 
         var damage = combatAction.Weapon.Damage[combatAction.RangeBracket];
@@ -450,14 +456,14 @@ public partial class LogicUnit
         return damage;
     }
 
-    private Task<int> ResolveTotalOutgoingDamageMelee(DamageReport damageReport, CombatAction combatAction)
+    private int ResolveTotalOutgoingDamageMelee(DamageReport damageReport, CombatAction combatAction)
     {
         if (combatAction.Weapon.HasFeature(WeaponFeature.Melee, out var meleeFeatureEntry))
         {
-            var meleeDamage = MathExpression.Parse(meleeFeatureEntry.Data.InsertVariables(combatAction.FiringSolution, Unit));
+            var meleeDamage = MathExpression.Parse(meleeFeatureEntry.Data);
             damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, Unit.Id, "Melee damage", meleeDamage));
 
-            return Task.FromResult(meleeDamage);
+            return meleeDamage;
         }
 
         throw new InvalidOperationException($"Weapon {combatAction.Weapon.Name} does not have a melee special feature even though it is of type melee.");

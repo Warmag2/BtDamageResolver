@@ -6,9 +6,11 @@ services:
     hostname: resolver
     image: resolver:latest
     environment:
-      DOTNET_ENVIRONMENT: Release
+      DOTNET_ENVIRONMENT: Production
       ConnectionStrings__Postgres: "User ID=${RESOLVER_USER:?err};Password=${RESOLVER_PASSWORD:?err};Host=host.docker.internal;Port=5432;Database=resolver;"
       ConnectionStrings__Redis: "redis:6379,password=${RESOLVER_PASSWORD:?err}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - resolvernet
     depends_on:
@@ -27,7 +29,7 @@ services:
     hostname: resolverclient
     image: resolverclient:latest
     environment:
-      ASPNETCORE_ENVIRONMENT: Release
+      ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Redis: "redis:6379,password=${RESOLVER_PASSWORD:?err}"
     ports:
       - 8787:8080
@@ -50,7 +52,7 @@ services:
     hostname: resolverdataimporter
     image: resolverdataimporter:latest
     environment:
-      DOTNET_ENVIRONMENT: Release
+      DOTNET_ENVIRONMENT: Production
       ConnectionStrings__Redis: "redis:6379,password=${RESOLVER_PASSWORD:?err}"
     networks:
       - resolvernet
@@ -70,7 +72,7 @@ services:
     hostname: resolverdataexporter
     image: resolverdataexporter:latest
     environment:
-      DOTNET_ENVIRONMENT: Release
+      DOTNET_ENVIRONMENT: Production
       ConnectionStrings__Redis: "redis:6379,password=${RESOLVER_PASSWORD:?err}"
     networks:
       - resolvernet

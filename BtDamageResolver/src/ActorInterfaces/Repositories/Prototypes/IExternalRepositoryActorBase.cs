@@ -16,7 +16,7 @@ public interface IExternalRepositoryActorBase<TEntity, TKey>
     where TKey : IComparable
 {
     /// <summary>
-    /// Adds a <see cref="TEntity"/> into the repository governed by this repository actor.
+    /// Adds a <typeparamref name="TEntity"/> into the repository governed by this repository actor.
     /// </summary>
     /// <param name="entity">The entity to add to the repository.</param>
     /// <exception cref="DataAccessException"> with the error code AlreadyExists if the entity already exists.</exception>
@@ -25,7 +25,7 @@ public interface IExternalRepositoryActorBase<TEntity, TKey>
     Task Add(TEntity entity);
 
     /// <summary>
-    /// Adds a <see cref="TEntity"/> into the repository governed by this actor or updates it to match the given entity, if already present.
+    /// Adds a <typeparamref name="TEntity"/> into the repository governed by this actor or updates it to match the given entity, if already present.
     /// </summary>
     /// <param name="entity">The entity to add to the repository or to update with new values.</param>
     /// <exception cref="DataAccessException"> with the error code OperationFailure if there is a problem with the repository.</exception>
@@ -33,7 +33,7 @@ public interface IExternalRepositoryActorBase<TEntity, TKey>
     Task AddOrUpdate(TEntity entity);
 
     /// <summary>
-    /// Deletes a <see cref="TEntity"/> with a given key from the repository governed by this repository actor.
+    /// Deletes a <typeparamref name="TEntity"/> with a given key from the repository governed by this repository actor.
     /// </summary>
     /// <param name="key">The key of the entity to delete.</param>
     /// <remarks>If the entity does not exist, this is simply accepted.</remarks>
@@ -42,7 +42,7 @@ public interface IExternalRepositoryActorBase<TEntity, TKey>
     Task<bool> Delete(TKey key);
 
     /// <summary>
-    /// Gets a <see cref="TEntity"/> with the given key from the repository governed by this repository actor.
+    /// Gets a <typeparamref name="TEntity"/> with the given key from the repository governed by this repository actor.
     /// </summary>
     /// <param name="key">The key of the entity to get.</param>
     /// <returns>The entity, or null, if none could be found.</returns>
@@ -52,12 +52,12 @@ public interface IExternalRepositoryActorBase<TEntity, TKey>
     /// <summary>
     /// GetAsync all entities from the repository governed by this repository actor.
     /// </summary>
-    /// <returns>A list of <see cref="TEntity"/> containing all entities from the database, or an empty list, if none could be found.</returns>
+    /// <returns>A list of <typeparamref name="TEntity"/> containing all entities from the database, or an empty list, if none could be found.</returns>
     /// <exception cref="DataAccessException"> with the error code OperationFailure if there is a problem with the repository.</exception>
     Task<IReadOnlyCollection<TEntity>> GetAll();
 
     /// <summary>
-    /// Updates a <see cref="TEntity"/> in the repository governed by this repository actor.
+    /// Updates a <typeparamref name="TEntity"/> in the repository governed by this repository actor.
     /// </summary>
     /// <param name="entity">The entity to update.</param>
     /// <exception cref="DataAccessException"> with the error code NotFound if the entity does not exist.</exception>

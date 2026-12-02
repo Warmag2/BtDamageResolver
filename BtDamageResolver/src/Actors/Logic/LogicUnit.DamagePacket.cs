@@ -17,6 +17,7 @@ public partial class LogicUnit
     /// Generate damage packets based on the attack and calculated damage.
     /// </summary>
     /// <param name="damageReport">The damage report to append to.</param>
+    /// <param name="damageOwnerId">The ID of the unit dealing the damage.</param>
     /// <param name="target">The target unit logic.</param>
     /// <param name="combatAction">The combat action.</param>
     /// <param name="damage">Total calculated and transformed damage.</param>

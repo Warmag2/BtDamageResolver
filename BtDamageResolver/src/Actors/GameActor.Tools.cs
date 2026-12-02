@@ -37,9 +37,10 @@ public partial class GameActor
         // Must NOT be awaited: the player actor may currently be waiting on this grain,
         // which would cause a deadlock. When it eventually processes LeaveGame it will
         // call back into GameActor.LeaveGame(), which is idempotent and handles the
-        // already-removed case gracefully. Use LogAndForget so failures surface in the log
-        // instead of being silently swallowed by .Ignore().
-        GrainFactory.GetGrain<IPlayerActor>(playerId).LeaveGame()
+        // already-removed case gracefully. The game ID ensures that a player who has meanwhile
+        // switched games is not removed from the new one. Use LogAndForget so failures surface
+        // in the log instead of being silently swallowed by .Ignore().
+        GrainFactory.GetGrain<IPlayerActor>(playerId).LeaveGame(this.GetPrimaryKeyString())
             .LogAndForget(_logger, "Failed to notify kicked player {PlayerId} in Game {GameId}.", playerId, this.GetPrimaryKeyString());
 
         _logger.LogInformation("In Game {GameId}, Player {PlayerId} successfully kicked player {PlayerToKickId}.", this.GetPrimaryKeyString(), askingPlayerId, playerId);
@@ -85,14 +86,14 @@ public partial class GameActor
 
         if (playerId == unitOwner)
         {
-            _logger.LogWarning("Game {GameId} refusing to move unit {UnitId} to Player {SendingPlayerId}. Unit owner would not change.", this.GetPrimaryKeyString(), unitId, unitOwner);
+            _logger.LogWarning("Game {GameId} refusing to move unit {UnitId} to Player {ReceivingPlayerId}. Unit owner would not change.", this.GetPrimaryKeyString(), unitId, playerId);
 
             return false;
         }
 
-        if (!_gameActorState.State.PlayerStates.TryGetValue(playerId, out var value))
+        if (!_gameActorState.State.PlayerStates.TryGetValue(playerId, out var receiverState))
         {
-            _logger.LogWarning("Game {GameId} refusing to move unit {UnitId} to Player {SendingPlayerId}. Receiving player is not in the game.", this.GetPrimaryKeyString(), unitId, unitOwner);
+            _logger.LogWarning("Game {GameId} refusing to move unit {UnitId} to Player {ReceivingPlayerId}. Receiving player is not in the game.", this.GetPrimaryKeyString(), unitId, playerId);
 
             return false;
         }
@@ -100,11 +101,24 @@ public partial class GameActor
         if (askingPlayerId == unitOwner || askingPlayerId == _gameActorState.State.AdminId)
         {
             var unit = GetUnit(unitId);
+            var ownerState = _gameActorState.State.PlayerStates[unitOwner];
 
-            if (_gameActorState.State.PlayerStates[unitOwner].UnitEntries.Remove(unit))
+            if (ownerState.UnitEntries.Remove(unit))
             {
-                value.UnitEntries.Add(unit);
+                receiverState.UnitEntries.Add(unit);
+
+                // Stamp both states so that clients and player actors prefer the moved state over older edits
+                var timeStamp = DateTime.UtcNow;
+                ownerState.TimeStamp = timeStamp;
+                receiverState.TimeStamp = timeStamp;
+
                 await CheckGameStateUpdateEvents();
+
+                // Must NOT be awaited: either player actor may currently be waiting on this grain, which would cause a deadlock.
+                GrainFactory.GetGrain<IPlayerActor>(unitOwner).ReceivePlayerState(ownerState)
+                    .LogAndForget(_logger, "Failed to notify Player {PlayerId} of unit move in Game {GameId}.", unitOwner, this.GetPrimaryKeyString());
+                GrainFactory.GetGrain<IPlayerActor>(playerId).ReceivePlayerState(receiverState)
+                    .LogAndForget(_logger, "Failed to notify Player {PlayerId} of unit move in Game {GameId}.", playerId, this.GetPrimaryKeyString());
 
                 return true;
             }

@@ -26,6 +26,9 @@ public partial class GameActor
 
         await DistributeGameOptionsToPlayers();
 
+        // Penalties affect target numbers, so recalculate them for all units
+        await DistributeTargetNumberUpdatesToPlayers(ProcessTargetNumberUpdatesForUnits());
+
         return true;
     }
 }

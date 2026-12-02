@@ -53,19 +53,12 @@ public partial class GameActor : Grain, IGameActor
     }
 
     /// <inheritdoc />
-    public Task<bool> IsUnitInGame(Guid unitId)
-    {
-        return Task.FromResult(_gameActorState.State.PlayerStates.Any(p => p.Value.UnitEntries.Exists(u => u.Id == unitId)));
-    }
-
-    /// <inheritdoc />
     /// <remarks>
     /// Stores the incoming <paramref name="playerState"/> by reference. This is safe because
     /// Orleans serialises Faemiyah types via the JSON serializer registered in
     /// <c>Silo/Program.cs</c>, so every cross-grain call (including this one) produces a fresh
     /// deep copy at the boundary. If that serializer registration is ever changed to a by-reference
-    /// path for intra-silo calls, this method (and <c>GetGameState</c>, which mutates timestamps
-    /// on stored states) would need to copy defensively to avoid aliasing
+    /// path for intra-silo calls, this method would need to copy defensively to avoid aliasing
     /// <see cref="PlayerActor"/> state.
     /// </remarks>
     public async Task<bool> SendPlayerState(string sendingPlayerId, PlayerState playerState, List<Guid> unitIds)
@@ -115,10 +108,9 @@ public partial class GameActor : Grain, IGameActor
         if (updated)
         {
             await CheckGameStateUpdateEvents(unitIds);
-            return true;
         }
 
-        return false;
+        return true;
     }
 
     /// <inheritdoc />
@@ -130,11 +122,33 @@ public partial class GameActor : Grain, IGameActor
             return false;
         }
 
-        var damageReport = await ProcessDamageInstance(damageInstance);
+        if (!IsUnitInGame(damageInstance.UnitId))
+        {
+            _logger.LogWarning("In Game {GameId}, player {PlayerId} asked for a damage request against unit {UnitId}, which is not in the game.", this.GetPrimaryKeyString(), sendingPlayerId, damageInstance.UnitId);
+            return false;
+        }
+
+        var damageReport = ProcessDamageInstance(damageInstance);
         damageReport.Turn = _gameActorState.State.Turn;
 
         _gameActorDamageReportState.State.DamageReports.Add(damageReport);
         await _gameActorDamageReportState.WriteStateAsync();
+
+        var affectedUnits = ApplyIncomingHeatAndEmp([damageReport]);
+
+        if (affectedUnits.Count > 0)
+        {
+            // Stamp the affected units and their owners, so that clients adopt the changed consumables
+            var timeStamp = DateTime.UtcNow;
+
+            foreach (var playerState in _gameActorState.State.PlayerStates.Values.Where(p => p.UnitEntries.Exists(u => affectedUnits.Contains(u.Id))))
+            {
+                playerState.TimeStamp = timeStamp;
+                playerState.UnitEntries.Where(u => affectedUnits.Contains(u.Id)).ToList().ForEach(u => u.TimeStamp = timeStamp);
+            }
+
+            await CheckGameStateUpdateEvents();
+        }
 
         await DistributeDamageReportsToPlayers([damageReport]);
 
@@ -185,7 +199,10 @@ public partial class GameActor : Grain, IGameActor
             return false;
         }
 
-        if (_gameActorState.State.PlayerStates.Remove(playerId) || _gameActorState.State.PlayerIds.Remove(playerId))
+        var playerStateRemoved = _gameActorState.State.PlayerStates.Remove(playerId);
+        var playerIdRemoved = _gameActorState.State.PlayerIds.Remove(playerId);
+
+        if (playerStateRemoved || playerIdRemoved)
         {
             _gameActorState.State.TimeStamp = DateTime.UtcNow;
             await CheckGameStateUpdateEvents(refreshGameEntry: true);
@@ -200,26 +217,27 @@ public partial class GameActor : Grain, IGameActor
         return true;
     }
 
-    private void CheckForPlayerCountEvents()
+    private bool CheckForPlayerCountEvents()
     {
+        var gameWasReset = false;
+
         // If we have no players, reset turn and erase damage reports
         if (_gameActorState.State.PlayerIds.Count == 0)
         {
             _gameActorState.State.Reset();
             _gameActorDamageReportState.State.Reset();
+            gameWasReset = true;
             _logger.LogInformation("Game {GameId} has lost all of its players. Resetting to turn 0 and clearing damage reports.", this.GetPrimaryKeyString());
         }
 
-        // If there is exactly 1 player, make him/her the admin
-        if (_gameActorState.State.PlayerStates.Count == 1)
+        // If the admin is no longer in the game, promote one of the remaining players
+        if (_gameActorState.State.PlayerStates.Count > 0 && !_gameActorState.State.PlayerStates.ContainsKey(_gameActorState.State.AdminId ?? string.Empty))
         {
-            var onlyPlayerId = _gameActorState.State.PlayerStates.Values.Single().PlayerId;
-            if (_gameActorState.State.AdminId != onlyPlayerId)
-            {
-                _gameActorState.State.AdminId = onlyPlayerId;
-                _logger.LogInformation("Game {GameId} has exactly 1 player. Setting admin id to that player.", this.GetPrimaryKeyString());
-            }
+            _gameActorState.State.AdminId = _gameActorState.State.PlayerStates.Keys.Order(StringComparer.Ordinal).First();
+            _logger.LogInformation("Game {GameId} has no admin. Setting admin id to player {PlayerId}.", this.GetPrimaryKeyString(), _gameActorState.State.AdminId);
         }
+
+        return gameWasReset;
     }
 
     private GameState GetGameState(bool markStateAsNew)

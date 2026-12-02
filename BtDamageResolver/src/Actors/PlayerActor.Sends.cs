@@ -26,16 +26,7 @@ public partial class PlayerActor
 
         if (IsConnectedToGame())
         {
-            var gameActor = GrainFactory.GetGrain<IGameActor>(_playerActorState.State.GameId);
-
-            if (await gameActor.IsUnitInGame(damageInstance.UnitId))
-            {
-                return await gameActor.SendDamageInstance(this.GetPrimaryKeyString(), damageInstance);
-            }
-
-            _logger.LogWarning("Player {PlayerId} asked for a damage request against unit {UnitId}, but the said unit is not in the game.", this.GetPrimaryKeyString(), damageInstance.UnitId);
-
-            return false;
+            return await GrainFactory.GetGrain<IGameActor>(_playerActorState.State.GameId).SendDamageInstance(this.GetPrimaryKeyString(), damageInstance);
         }
 
         _logger.LogWarning("Player {PlayerId} asked for a damage request, but is not connected to a game.", this.GetPrimaryKeyString());
@@ -54,7 +45,7 @@ public partial class PlayerActor
         _logger.LogInformation("Player {PlayerId} is trying to set game options.", this.GetPrimaryKeyString());
 
         return
-            _playerActorState.State.GameId != null &&
+            IsConnectedToGame() &&
             await GrainFactory.GetGrain<IGameActor>(_playerActorState.State.GameId).SendGameOptions(this.GetPrimaryKeyString(), gameOptions);
     }
 
@@ -96,32 +87,39 @@ public partial class PlayerActor
                 var updatedUnits = _playerActorState.State.UnitEntries.AreNewOrNewer(playerState.UnitEntries);
 
                 _logger.LogInformation("Updating player {PlayerId} state with new data from {Timestamp}", this.GetPrimaryKeyString(), playerState.TimeStamp);
+                var unitEntries = new UnitList(playerState.UnitEntries);
                 _playerActorState.State.IsReady = playerState.IsReady;
+                _playerActorState.State.IsSpectator = playerState.IsSpectator;
                 _playerActorState.State.UpdateTimeStamp = playerState.TimeStamp;
-                _playerActorState.State.UnitEntries = new UnitList(playerState.UnitEntries);
+                _playerActorState.State.UnitEntries = unitEntries;
 
                 // Save this state first and wait for save to finish to avoid any race conditions
                 // arising from changes incurred by uploading the state to the game actor.
                 await _playerActorState.WriteStateAsync();
 
                 // If we are connected to the game, also push player state to the game actor to be distributed to other players.
-                if (IsConnectedToGame())
+                if (IsConnectedToGame() &&
+                    !await GrainFactory.GetGrain<IGameActor>(_playerActorState.State.GameId).SendPlayerState(this.GetPrimaryKeyString(), playerState, updatedUnits))
                 {
-                    return await GrainFactory.GetGrain<IGameActor>(_playerActorState.State.GameId).SendPlayerState(this.GetPrimaryKeyString(), playerState, updatedUnits);
+                    _logger.LogWarning("Game {GameId} rejected state update from player {PlayerId}.", _playerActorState.State.GameId, this.GetPrimaryKeyString());
+                    return false;
                 }
+
+                return true;
             }
-            else
-            {
-                _logger.LogInformation(
-                    "Discarding update event for player {PlayerId}. Timestamp {StampEvent}, is older than existing timestamp {StampState}.",
-                    this.GetPrimaryKeyString(),
-                    playerState.TimeStamp,
-                    _playerActorState.State.UpdateTimeStamp);
-            }
+
+            _logger.LogInformation(
+                "Discarding update event for player {PlayerId}. Timestamp {StampEvent}, is older than existing timestamp {StampState}.",
+                this.GetPrimaryKeyString(),
+                playerState.TimeStamp,
+                _playerActorState.State.UpdateTimeStamp);
+
+            return true;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled exception while processing player state update for player {PlayerId}.", this.GetPrimaryKeyString());
+            // TODO: Send a generic error message instead of exception details once development stabilizes.
             await SendErrorMessageToClient($"{ex.Message}\n{ex.StackTrace}");
         }
 

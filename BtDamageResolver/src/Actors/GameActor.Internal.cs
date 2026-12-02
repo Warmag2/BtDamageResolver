@@ -36,9 +36,19 @@ public partial class GameActor
     /// Get the logic corresponding to an unit.
     /// </summary>
     /// <param name="unitId">The ID of the unit to create the unit logic from.</param>
-    /// <returns>The <see cref="ILogicUnit"/> object containing the unit logic of the unit represented by this <see cref="unitId"/>.</returns>
+    /// <returns>The <see cref="ILogicUnit"/> object containing the unit logic of the unit represented by the given Unit ID.</returns>
     private ILogicUnit GetUnitLogic(Guid unitId)
     {
-        return _logicUnitFactory.CreateFrom(_gameActorState.State.Options, GetUnit(unitId));
+        return GetUnitLogic(GetUnit(unitId));
+    }
+
+    /// <summary>
+    /// Checks whether a certain unit is in this game.
+    /// </summary>
+    /// <param name="unitId">The id of the unit.</param>
+    /// <returns><b>True</b> if the unit is in this game, <b>false</b> otherwise.</returns>
+    private bool IsUnitInGame(Guid unitId)
+    {
+        return _gameActorState.State.PlayerStates.Any(p => p.Value.UnitEntries.Exists(u => u.Id == unitId));
     }
 }

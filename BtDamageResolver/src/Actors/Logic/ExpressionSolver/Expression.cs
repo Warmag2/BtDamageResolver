@@ -25,6 +25,7 @@ public class Expression
     /// <param name="random">The random number generator.</param>
     /// <param name="input">The input text to generate from.</param>
     /// <param name="functionType">The function type to apply.</param>
+    /// <exception cref="FormatException">Thrown when the input is not a well-formed expression.</exception>
     public Expression(IResolverRandom random, string input, ExpressionFunction functionType = ExpressionFunction.None)
     {
         _outerFunction = functionType;
@@ -106,7 +107,7 @@ public class Expression
     {
         if (input[0] != '(')
         {
-            throw new ArgumentException("Invalid expressions string for subexpression builder, no opening parenthesis available.");
+            throw new FormatException($"Invalid subexpression '{input}', no opening parenthesis available.");
         }
 
         string subExpression = null;
@@ -135,34 +136,35 @@ public class Expression
 
         if (subExpression == null)
         {
-            throw new ArgumentException("Invalid expressions string for subexpression builder, no closing parenthesis available.");
+            throw new FormatException($"Invalid subexpression '{input}', no closing parenthesis available.");
         }
 
         return (subExpression, remaining);
     }
 
-    private static (string SubExpression, ExpressionFunction FunctionType, string Remaining) ExtractFunctionType(string input)
+    private static (string SubExpression, ExpressionFunction FunctionType, string Remaining) ExtractFunctionType(string input, string originalInput)
     {
-        var foundFunction = ExpressionFunction.None;
-        string functionScope = null;
+        var functionName = Array.Find(_functionNames, n => input.StartsWith(n + "(", StringComparison.Ordinal));
 
-        var functionName = Array.Find(_functionNames, input.StartsWith);
-
-        if (functionName != null)
+        if (functionName == null)
         {
-            foundFunction = Enum.Parse<ExpressionFunction>(functionName);
-            var index = input.IndexOf('(');
-            functionScope = input[index..];
+            var identifier = new string(input.TakeWhile(c => char.IsLetterOrDigit(c) || c is '$' or '_').ToArray());
+            throw new FormatException($"Unknown identifier '{identifier}' in expression '{originalInput}'.");
         }
 
-        if (string.IsNullOrWhiteSpace(functionScope))
+        var (subExpression, remaining) = ExtractSubExpression(input[functionName.Length..]);
+
+        return (subExpression, Enum.Parse<ExpressionFunction>(functionName), remaining);
+    }
+
+    private static Expression ParseNumber(string text, string originalInput)
+    {
+        if (!decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var value))
         {
-            throw new ArgumentException("Invalid expression string for function type extractor. No subexpression available.");
+            throw new FormatException($"Invalid number '{text}' in expression '{originalInput}'.");
         }
 
-        var (subExpression, remaining) = ExtractSubExpression(functionScope);
-
-        return (subExpression, foundFunction, remaining);
+        return new Expression(value);
     }
 
     private static decimal ExecuteFunction(decimal input, ExpressionFunction functionType)
@@ -219,10 +221,22 @@ public class Expression
 
     private void Construct(string input)
     {
-        // If we start with a token, such as "-", put 0 before this so that it can be resolved properly
+        var originalInput = input;
+
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            throw new FormatException("Empty expression or subexpression.");
+        }
+
+        // If we start with a sign, put 0 before it so that it can be resolved as a binary operation
         if (Expression.IsToken(input[0]))
         {
-            _expressions.Add(new Expression(_random, "0"));
+            if ((Token)input[0] is not (Token.Minus or Token.Plus))
+            {
+                throw new FormatException($"Expression '{originalInput}' cannot start with operator '{input[0]}'. Dice rolls need an explicit count, e.g. 1d6.");
+            }
+
+            _expressions.Add(new Expression(0m));
             _tokens.Add((Token)input[0]);
             input = input[1..];
         }
@@ -239,7 +253,7 @@ public class Expression
 
                     if (ii != 0)
                     {
-                        _expressions.Add(new Expression(decimal.Parse(input[..ii], CultureInfo.InvariantCulture)));
+                        _expressions.Add(ParseNumber(input[..ii], originalInput));
                     }
 
                     input = input[(ii + 1)..];
@@ -258,7 +272,7 @@ public class Expression
 
                 if (char.IsLetter(input[ii]))
                 {
-                    var (expression, functionType, remaining) = ExtractFunctionType(input);
+                    var (expression, functionType, remaining) = ExtractFunctionType(input, originalInput);
                     _expressions.Add(new Expression(_random, expression, functionType));
                     input = remaining;
                     nothingFound = false;
@@ -268,9 +282,15 @@ public class Expression
 
             if (nothingFound)
             {
-                _expressions.Add(new Expression(decimal.Parse(input, CultureInfo.InvariantCulture)));
+                _expressions.Add(ParseNumber(input, originalInput));
                 input = string.Empty;
             }
+        }
+
+        // Every operator must sit between two operands, otherwise collapsing would run off the operand list
+        if (_tokens.Count != _expressions.Count - 1)
+        {
+            throw new FormatException($"Malformed expression '{originalInput}'. Operators and operands do not alternate.");
         }
     }
 }

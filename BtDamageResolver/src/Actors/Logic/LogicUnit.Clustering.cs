@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Actors.Logic.Entities;
 using Faemiyah.BtDamageResolver.Actors.Logic.Interfaces;
 using Faemiyah.BtDamageResolver.Api.Constants;
@@ -23,6 +22,7 @@ public partial class LogicUnit
     /// Resolve the cluster bonus.
     /// </summary>
     /// <param name="damageReport">The damage report to apply to.</param>
+    /// <param name="damageOwnerId">The ID of the unit dealing the damage.</param>
     /// <param name="target">The target unit logic.</param>
     /// <param name="combatAction">The combat action.</param>
     /// <returns>The cluster bonus.</returns>
@@ -35,7 +35,7 @@ public partial class LogicUnit
         if (target.IsGlancingBlow(combatAction.MarginOfSuccess))
         {
             var clusterBonusGlancing = -4;
-            damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, damageOwnerId, $"Unit feature {UnitFeature.NarrowLowProfile} modifies cluster bonus calculation. New bonus", clusterBonusGlancing));
+            damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, damageOwnerId, $"Unit feature {UnitFeature.NarrowLowProfile} causes a glancing blow. Cluster bonus modified by", clusterBonusGlancing));
             clusterBonus += clusterBonusGlancing;
         }
 
@@ -51,7 +51,7 @@ public partial class LogicUnit
     /// <param name="damageValue">The damage value.</param>
     /// <param name="clusterBonus">The cluster bonus.</param>
     /// <returns>Result of the cluster calculation.</returns>
-    protected async Task<int> ResolveClusterValue(DamageReport damageReport, ILogicUnit target, CombatAction combatAction, int damageValue, int clusterBonus)
+    protected int ResolveClusterValue(DamageReport damageReport, ILogicUnit target, CombatAction combatAction, int damageValue, int clusterBonus)
     {
         var clusterRoll = ResolverRandom.D26();
 

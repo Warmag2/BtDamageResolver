@@ -1,8 +1,7 @@
-﻿namespace Faemiyah.BtDamageResolver.Client.BlazorServer.Enums
+﻿namespace Faemiyah.BtDamageResolver.Client.BlazorServer.Enums;
+
+public enum ResolverServerTab
 {
-    public enum ResolverServerTab
-    {
-        Connection,
-        Data,
-    }
+    Connection,
+    Data,
 }

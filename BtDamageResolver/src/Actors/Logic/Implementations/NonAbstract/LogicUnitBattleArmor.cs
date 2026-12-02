@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Actors.Logic.Entities;
 using Faemiyah.BtDamageResolver.Actors.Logic.ExpressionSolver;
 using Faemiyah.BtDamageResolver.Actors.Logic.Interfaces;
@@ -53,15 +52,15 @@ public class LogicUnitBattleArmor : LogicUnitTrooper
     }
 
     /// <inheritdoc />
-    public override Task<int> TransformDamageBasedOnUnitType(DamageReport damageReport, Guid damageOwnerId, CombatAction combatAction, int damage)
+    public override int TransformDamageBasedOnUnitType(DamageReport damageReport, Guid damageOwnerId, CombatAction combatAction, int damage)
     {
         if (Unit.HasFeature(UnitFeature.ArmorHeatResistant))
         {
             damageReport.Log(new AttackLogEntry(AttackLogEntryType.Information, damageOwnerId, "Heat-inflicting weapon bonus damage negated by heat-resistant armor"));
-            return Task.FromResult(damage);
+            return damage;
         }
 
-        return Task.FromResult(ResolveHeatExtraDamage(damageReport, damageOwnerId, combatAction, damage));
+        return ResolveHeatExtraDamage(damageReport, damageOwnerId, combatAction, damage);
     }
 
     /// <inheritdoc />
@@ -86,12 +85,12 @@ public class LogicUnitBattleArmor : LogicUnitTrooper
     }
 
     /// <inheritdoc />
-    protected override async Task<int> ResolveTotalOutgoingDamage(DamageReport damageReport, ILogicUnit target, CombatAction combatAction)
+    protected override int ResolveTotalOutgoingDamage(DamageReport damageReport, ILogicUnit target, CombatAction combatAction)
     {
-        return await RapidFireWrapper(damageReport, target, combatAction, () => ResolveTotalOutgoingDamageInternalBattleArmor(damageReport, target, combatAction));
+        return RapidFireWrapper(damageReport, target, combatAction, () => ResolveTotalOutgoingDamageInternalBattleArmor(damageReport, target, combatAction));
     }
 
-    private async Task<int> ResolveTotalOutgoingDamageInternalBattleArmor(DamageReport damageReport, ILogicUnit target, CombatAction combatAction)
+    private int ResolveTotalOutgoingDamageInternalBattleArmor(DamageReport damageReport, ILogicUnit target, CombatAction combatAction)
     {
         if (combatAction.Weapon.HasFeature(WeaponFeature.Cluster, out _))
         {
@@ -102,12 +101,12 @@ public class LogicUnitBattleArmor : LogicUnitTrooper
             // The cluster damage reference value is the cluster value of all the troopers combined
             var clusterDamage = combatAction.Weapon.Damage[combatAction.RangeBracket] * Unit.Troopers;
             damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, Unit.Id, "Total cluster value from all troopers", clusterDamage));
-            return combatAction.Weapon.ClusterDamage * await ResolveClusterValue(damageReport, target, combatAction, clusterDamage, clusterBonus);
+            return combatAction.Weapon.ClusterDamage * ResolveClusterValue(damageReport, target, combatAction, clusterDamage, clusterBonus);
         }
 
         // Default damage calculation path if we did not have a cluster weapon
         // Calculate the number of hits because not all troopers necessarily hit when the squad hits
-        var hits = await ResolveClusterValue(damageReport, target, combatAction, Unit.Troopers, 0);
+        var hits = ResolveClusterValue(damageReport, target, combatAction, Unit.Troopers, 0);
         damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, Unit.Id, "Troopers hit count", hits));
         var damage = combatAction.Weapon.Damage[combatAction.RangeBracket] * hits;
         damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, Unit.Id, "Total attack damage value", damage));

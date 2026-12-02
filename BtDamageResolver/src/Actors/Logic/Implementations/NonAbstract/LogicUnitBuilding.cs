@@ -1,6 +1,4 @@
 ﻿using System;
-using System.Threading.Tasks;
-using Faemiyah.BtDamageResolver.Actors.Logic.Entities;
 using Faemiyah.BtDamageResolver.Actors.Logic.ExpressionSolver;
 using Faemiyah.BtDamageResolver.Api;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories.Providers;
@@ -53,12 +51,6 @@ public class LogicUnitBuilding : LogicUnit
         damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, damageOwnerId, "Static cluster roll value against a building", 12));
 
         return 12;
-    }
-
-    /// <inheritdoc />
-    public override Task<int> TransformDamageBasedOnUnitType(DamageReport damageReport, Guid damageOwnerId, CombatAction combatAction, int damage)
-    {
-        return Task.FromResult(ResolveHeatExtraDamage(damageReport, damageOwnerId, combatAction, damage));
     }
 
     /// <inheritdoc />

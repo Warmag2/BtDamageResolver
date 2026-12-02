@@ -24,6 +24,10 @@ public class Consumables
     /// </summary>
     public int Penalty { get; set; }
 
+    /// <summary>
+    /// Provides a deep copy of this consumables object.
+    /// </summary>
+    /// <returns>A new <see cref="Consumables"/> object that is a deep copy of this instance.</returns>
     public Consumables Copy()
     {
         return new Consumables
@@ -34,6 +38,10 @@ public class Consumables
         };
     }
 
+    /// <summary>
+    /// Merges an another <see cref="Consumables"/> instance into this one, combining their ammo usage, heat, and penalty.
+    /// </summary>
+    /// <param name="input">The <see cref="Consumables"/> instance to merge into this one.</param>
     public void Merge(Consumables input)
     {
         Heat += input.Heat;

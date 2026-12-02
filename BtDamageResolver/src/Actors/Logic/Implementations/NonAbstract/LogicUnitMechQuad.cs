@@ -27,23 +27,6 @@ public class LogicUnitMechQuad : LogicUnitMechBase
     }
 
     /// <inheritdoc />
-    public override int GetCoverModifier(Cover cover)
-    {
-        switch (cover)
-        {
-            case Cover.HullDown:
-                return 3;
-            case Cover.Lower:
-            case Cover.Left:
-            case Cover.Right:
-            case Cover.Upper:
-                return 1;
-            default:
-                return 0;
-        }
-    }
-
-    /// <inheritdoc />
     public override PaperDollType GetPaperDollType()
     {
         return PaperDollType.MechQuad;

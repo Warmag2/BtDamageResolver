@@ -201,12 +201,13 @@ public class Weapon : NamedEntity, IEntityWithRulesValidation
 
         var applyTarget = Copy();
 
+        // Ammo comes from a shared repository cache, so its collections are copied rather than referenced.
         applyTarget.AppliedAmmo = ammo.Name;
         applyTarget.AmmoProxyName = ammo.AmmoProxyName;
 
         if (ammo.ClusterBonus != null)
         {
-            applyTarget.ClusterBonus = ammo.ClusterBonus;
+            applyTarget.ClusterBonus = ammo.ClusterBonus.Copy();
         }
 
         if (ammo.ClusterDamage != null)
@@ -221,17 +222,17 @@ public class Weapon : NamedEntity, IEntityWithRulesValidation
 
         if (ammo.Damage != null)
         {
-            applyTarget.Damage = ammo.Damage;
+            applyTarget.Damage = ammo.Damage.Copy();
         }
 
         if (ammo.DamageAerospace != null)
         {
-            applyTarget.DamageAerospace = ammo.DamageAerospace;
+            applyTarget.DamageAerospace = ammo.DamageAerospace.Copy();
         }
 
         if (ammo.Heat != null)
         {
-            applyTarget.Heat = ammo.Heat;
+            applyTarget.Heat = ammo.Heat.Copy();
         }
 
         if (ammo.HitModifier.HasValue)
@@ -241,7 +242,7 @@ public class Weapon : NamedEntity, IEntityWithRulesValidation
 
         if (ammo.Range != null)
         {
-            applyTarget.Range = ammo.Range;
+            applyTarget.Range = ammo.Range.Copy();
         }
 
         if (ammo.RangeAerospace.HasValue)
@@ -256,12 +257,12 @@ public class Weapon : NamedEntity, IEntityWithRulesValidation
 
         if (ammo.SpecialDamage != null)
         {
-            applyTarget.SpecialDamage = ammo.SpecialDamage;
+            applyTarget.SpecialDamage = ammo.SpecialDamage.Select(s => s.Copy()).ToList();
         }
 
         if (ammo.SpecialFeatures != null)
         {
-            applyTarget.SpecialFeatures = ammo.SpecialFeatures;
+            applyTarget.SpecialFeatures = ammo.SpecialFeatures.Select(s => s.Copy()).ToList();
         }
 
         return applyTarget;
@@ -305,13 +306,15 @@ public class Weapon : NamedEntity, IEntityWithRulesValidation
             AmmoProxyName = AmmoProxyName,
             AppliedAmmo = AppliedAmmo,
             AttackType = AttackType,
+            CapitalScale = CapitalScale,
+            Class = Class,
             ClusterBonus = ClusterBonus.Copy(),
             ClusterDamage = ClusterDamage,
             ClusterSize = ClusterSize,
             ClusterTable = ClusterTable,
             Damage = Damage.Copy(),
             DamageAerospace = DamageAerospace.Copy(),
-            Heat = Heat,
+            Heat = Heat.Copy(),
             HitModifier = HitModifier,
             Instances = Instances,
             MultiAmmo = MultiAmmo,

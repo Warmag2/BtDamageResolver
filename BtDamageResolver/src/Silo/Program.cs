@@ -168,7 +168,6 @@ internal static class Program
                         options.ConnectionString = postgresConnectionString;
                     })
                     .AddGrainStorage(Actors.Constants.Settings.ActorStateStoreName, postgresConnectionString)
-                    .AddGrainStorage(Actors.Constants.Settings.SessionStateStoreName, postgresConnectionString)
                     .Configure<EndpointOptions>(options => options.AdvertisedIPAddress = HostNetwork.GetHostIp())
                     .AddGrainService<CommunicationService>()
                     .ConfigureServices(services =>

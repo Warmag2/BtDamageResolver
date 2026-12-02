@@ -1,6 +1,4 @@
 ﻿using System;
-using System.Linq;
-using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Actors.Logic.ExpressionSolver;
 using Faemiyah.BtDamageResolver.Api;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories.Providers;
@@ -31,16 +29,28 @@ public abstract class LogicUnitMechBase : LogicUnit
     {
     }
 
+    /// <summary>
+    /// The extra to-hit modifier for a hull-down mech, on top of the partial cover modifier.
+    /// </summary>
+    private const int HullDownModifier = 1;
+
+    /// <summary>
+    /// The to-hit modifier for a mech in partial cover.
+    /// </summary>
+    private const int PartialCoverModifier = 1;
+
     /// <inheritdoc />
     public override int GetCoverModifier(Cover cover)
     {
         switch (cover)
         {
+            case Cover.HullDown:
+                return PartialCoverModifier + HullDownModifier;
             case Cover.Lower:
             case Cover.Left:
             case Cover.Right:
             case Cover.Upper:
-                return 1;
+                return PartialCoverModifier;
             default:
                 return 0;
         }
@@ -63,7 +73,7 @@ public abstract class LogicUnitMechBase : LogicUnit
     {
         switch (Unit.Stance)
         {
-            // Prone mechs are easier to hit at point-blank range and harder to hit at any other range
+            // Prone mechs are easier to hit from adjacent hexes and harder to hit at any other range
             case Stance.Prone:
                 // Prone mechs cannot be punched in melee
                 if (!weapon.HasFeature(WeaponFeature.MeleeDfa, out var _) && weapon.AttackType is AttackType.Punch)
@@ -73,7 +83,7 @@ public abstract class LogicUnitMechBase : LogicUnit
 
                 if (distance <= 1)
                 {
-                    return -1;
+                    return -2;
                 }
 
                 return 1;
@@ -93,6 +103,8 @@ public abstract class LogicUnitMechBase : LogicUnit
                 {
                     case Location.LeftLeg:
                     case Location.RightLeg:
+                    case Location.FrontLeftLeg:
+                    case Location.FrontRightLeg:
                     case Location.RearLeftLeg:
                     case Location.RearRightLeg:
                     case Location.CenterLeg:
@@ -108,6 +120,7 @@ public abstract class LogicUnitMechBase : LogicUnit
                     case Location.RearLeftTorso:
                     case Location.LeftArm:
                     case Location.LeftLeg:
+                    case Location.FrontLeftLeg:
                     case Location.RearLeftLeg:
                         return true;
                     default:
@@ -121,6 +134,7 @@ public abstract class LogicUnitMechBase : LogicUnit
                     case Location.RearRightTorso:
                     case Location.RightArm:
                     case Location.RightLeg:
+                    case Location.FrontRightLeg:
                     case Location.RearRightLeg:
                         return true;
                     default:
@@ -150,30 +164,13 @@ public abstract class LogicUnitMechBase : LogicUnit
     }
 
     /// <inheritdoc />
-    public override bool IsHeatTracking()
-    {
-        return true;
-    }
-
-    /// <inheritdoc />
     protected override int GetOwnMovementModifier()
     {
-        switch (Unit.MovementClass)
-        {
-            case MovementClass.Normal:
-                return 1;
-            case MovementClass.Fast:
-            case MovementClass.Masc:
-                return Unit.HasFeature(UnitFeature.StabilizedWeapons) ? 1 : 2;
-            case MovementClass.Jump:
-                return 3;
-            default:
-                return 0;
-        }
+        return Unit.MovementClass == MovementClass.Jump ? 3 : GetOwnMovementModifierGround();
     }
 
     /// <inheritdoc />
-    protected override async Task ResolveCriticalHit(DamageReport damageReport, Guid damageOwnerId, Location location, int criticalThreatRoll, int inducingDamage, int transformedDamage, CriticalDamageTableType criticalDamageTableType)
+    protected override void ResolveCriticalHit(DamageReport damageReport, Guid damageOwnerId, Location location, int criticalThreatRoll, int inducingDamage, int transformedDamage, CriticalDamageTableType criticalDamageTableType)
     {
         var criticalDamageTable = GetCriticalDamageTable(criticalDamageTableType, location);
 
@@ -190,7 +187,7 @@ public abstract class LogicUnitMechBase : LogicUnit
              location == Location.RearRightLeg))
         {
             damageReport.DamagePaperDoll.RecordDamage(damageOwnerId, new DamageEntry(inducingDamage, location, CriticalThreatType.Normal, CriticalDamageType.BlownOff));
-            damageReport.Log(new AttackLogEntry(AttackLogEntryType.Critical, damageOwnerId, string.Join(", ", criticalDamageTable.Mapping[criticalThreatRoll].Select(c => c.ToString())), transformedDamage, location));
+            damageReport.Log(new AttackLogEntry(AttackLogEntryType.Critical, damageOwnerId, nameof(CriticalDamageType.BlownOff), transformedDamage, location));
         }
         else if (criticalDamageTable.Mapping[criticalThreatRoll].Exists(c => c != CriticalDamageType.None))
         {

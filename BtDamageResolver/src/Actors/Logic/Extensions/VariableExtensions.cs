@@ -1,5 +1,6 @@
 ﻿using Faemiyah.BtDamageResolver.Api.Constants;
 using Faemiyah.BtDamageResolver.Api.Entities;
+using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
 
 namespace Faemiyah.BtDamageResolver.Actors.Logic.Extensions;
 
@@ -9,15 +10,24 @@ namespace Faemiyah.BtDamageResolver.Actors.Logic.Extensions;
 public static class VariableExtensions
 {
     /// <summary>
-    /// Insert variables from an unit entry to a math expression string.
+    /// Insert variables to the data of all special damage and special feature entries of a weapon.
     /// </summary>
-    /// <param name="input">The expression string to insert to.</param>
+    /// <param name="weapon">The weapon to insert to. Not modified, since it may be a shared repository instance.</param>
+    /// <param name="firingSolution">The firing solution to insert from.</param>
     /// <param name="unit">The unit to insert from.</param>
-    /// <param name="weaponBay">The bay to insert from.</param>
-    /// <returns>A string with the variables replaced.</returns>
-    public static string InsertVariables(this string input, FiringSolution firingSolution, UnitEntry unit)
+    /// <returns>A copy of the weapon with the variables replaced.</returns>
+    public static Weapon InsertVariables(this Weapon weapon, FiringSolution firingSolution, UnitEntry unit)
     {
-        return input
+        var copy = weapon.Copy();
+        copy.SpecialDamage.ForEach(s => s.Data = s.Data.InsertVariables(firingSolution, unit));
+        copy.SpecialFeatures.ForEach(s => s.Data = s.Data.InsertVariables(firingSolution, unit));
+
+        return copy;
+    }
+
+    private static string InsertVariables(this string input, FiringSolution firingSolution, UnitEntry unit)
+    {
+        return input?
             .Replace(Names.ExpressionVariableNameDistance, firingSolution.Distance.ToString())
             .Replace(Names.ExpressionVariableNameTonnage, unit.Tonnage.ToString());
     }

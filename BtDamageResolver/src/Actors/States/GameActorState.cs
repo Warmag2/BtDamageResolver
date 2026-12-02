@@ -70,7 +70,7 @@ public class GameActorState
     public DateTime TurnTimeStamp { get; set; }
 
     /// <summary>
-    /// Reset the game turn to 0 and clear all player tracking.
+    /// Reset the game turn to 0 and clear all player tracking and the game password.
     /// </summary>
     public void Reset()
     {
@@ -78,5 +78,7 @@ public class GameActorState
         Turn = 0;
         PlayerIds.Clear();
         AdminId = null;
+        PasswordHash = null;
+        PasswordSalt = null;
     }
 }

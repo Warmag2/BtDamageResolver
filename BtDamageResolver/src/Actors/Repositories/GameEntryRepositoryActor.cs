@@ -35,12 +35,6 @@ public class GameEntryRepositoryActor : ExternalRepositoryActorBase<GameEntry, s
     }
 
     /// <inheritdoc/>
-    public override async Task<GameEntry> Get(string key)
-    {
-        return await base.Get(key);
-    }
-
-    /// <inheritdoc/>
     public override async Task<IReadOnlyCollection<GameEntry>> GetAll()
     {
         await ExpireOldEntries();
@@ -85,9 +79,8 @@ public class GameEntryRepositoryActor : ExternalRepositoryActorBase<GameEntry, s
 
     private async Task ExpireOldEntries()
     {
-        // Throttle expiration scans — entries age in hours so checking on every Get/GetAll
-        // (which the broadcast path also hits) is wasteful. When old entries are actually
-        // deleted, broadcast once at the end so connected lobby clients see the new list.
+        // Throttle expiration scans, since entries age in hours. Expiry runs from GetAll, so
+        // Distribute() always broadcasts the pruned list to connected lobby clients.
         var now = DateTime.UtcNow;
         if (now - _lastExpire < ExpireInterval)
         {

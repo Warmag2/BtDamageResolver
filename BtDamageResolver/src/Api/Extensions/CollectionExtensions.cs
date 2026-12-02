@@ -11,7 +11,7 @@ namespace Faemiyah.BtDamageResolver.Api.Extensions;
 public static class CollectionExtensions
 {
     /// <summary>
-    /// Make a deep copy of a <see cref="HashSet"/> object.
+    /// Make a deep copy of a <see cref="HashSet{TType}"/> object.
     /// </summary>
     /// <typeparam name="TType">The type of the item in the <see cref="HashSet{TType}"/>.</typeparam>
     /// <param name="input">The <see cref="HashSet{TType}"/> to make a copy of.</param>
@@ -216,8 +216,6 @@ public static class CollectionExtensions
     /// fill the dictionary with key from the specified enum and the given value until the given bracket.
     /// Fill rest of range brackets with zeroes.
     /// </summary>
-    /// <typeparam name="TKey">The key type of the dictionary.</typeparam>
-    /// <typeparam name="TValue">The value type of the dictionary.</typeparam>
     /// <param name="dictionary">The dictionary.</param>
     /// <param name="fillUntil">The range bracket to fill until.</param>
     /// <returns>
@@ -287,18 +285,18 @@ public static class CollectionExtensions
     /// Insert object to a guid -separated list.
     /// </summary>
     /// <typeparam name="TEntity">The type of the entity in the guid separated list.</typeparam>
-    /// <param name="ownerId">The owner of the special damage entries.</param>
-    /// <param name="location">The location to insert to.</param>
-    /// <param name="entries">The special damage entries to insert.</param>
-    public static void Insert<TEntity>(this Dictionary<Guid, List<TEntity>> input, Guid ownerId, TEntity obj)
+    /// <param name="input">The input dictionary.</param>
+    /// <param name="listId">The ID of the list.</param>
+    /// <param name="obj">The object to insert.</param>
+    public static void Insert<TEntity>(this Dictionary<Guid, List<TEntity>> input, Guid listId, TEntity obj)
     {
-        if (input.TryGetValue(ownerId, out var ownerList))
+        if (input.TryGetValue(listId, out var ownerList))
         {
             ownerList.Add(obj);
         }
         else
         {
-            input.Add(ownerId, [obj]);
+            input.Add(listId, [obj]);
         }
     }
 
@@ -307,17 +305,17 @@ public static class CollectionExtensions
     /// </summary>
     /// <typeparam name="TEntity">The type of the entity in the guid separated list.</typeparam>
     /// <param name="input">The input dictionary.</param>
-    /// <param name="ownerId">The owner of the entries to add.</param>
+    /// <param name="listId">The ID of the entries to add.</param>
     /// <param name="objects">The objects to insert.</param>
-    public static void Insert<TEntity>(this Dictionary<Guid, List<TEntity>> input, Guid ownerId, IReadOnlyCollection<TEntity> objects)
+    public static void Insert<TEntity>(this Dictionary<Guid, List<TEntity>> input, Guid listId, IReadOnlyCollection<TEntity> objects)
     {
-        if (input.TryGetValue(ownerId, out var ownerList))
+        if (input.TryGetValue(listId, out var ownerList))
         {
             ownerList.AddRange(objects);
         }
         else
         {
-            input.Add(ownerId, [.. objects]);
+            input.Add(listId, [.. objects]);
         }
     }
 
@@ -325,6 +323,7 @@ public static class CollectionExtensions
     /// Insert values to a dictionary.
     /// </summary>
     /// <typeparam name="TKey">The type of the key in the dictionary.</typeparam>
+    /// <param name="input">The input dictionary.</param>
     /// <param name="key">The key of the value to insert.</param>
     /// <param name="value">The value to insert.</param>
     public static void Insert<TKey>(this Dictionary<TKey, int> input, TKey key, int value)

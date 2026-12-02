@@ -17,7 +17,6 @@
       "Extreme": 5
     },
     "RangeAerospace": "Short",
-    "RangeMinimum": -1,
     "Heat": {
       "Short": 0
     },
@@ -30,7 +29,7 @@
   {
     "Name": "BA Tag",
     "Type": "Energy",
-    "AttackType": "Normal",
+    "AttackType": "TargetAcquisition",
     "Damage": {
       "Short": 0
     },
@@ -45,7 +44,6 @@
       "Extreme": 9
     },
     "RangeAerospace": "Short",
-    "RangeMinimum": -1,
     "Heat": {
       "Short": 0
     },

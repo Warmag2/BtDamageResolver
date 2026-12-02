@@ -17,7 +17,6 @@
       "Extreme": 15
     },
     "RangeAerospace": "Medium",
-    "RangeMinimum": -1,
     "Heat": {
       "Short": 1
     },
@@ -45,7 +44,6 @@
       "Extreme": 15
     },
     "RangeAerospace": "Medium",
-    "RangeMinimum": -1,
     "Heat": {
       "Short": 1
     },
@@ -73,7 +71,6 @@
       "Extreme": 15
     },
     "RangeAerospace": "Medium",
-    "RangeMinimum": -1,
     "Heat": {
       "Short": 1
     },
@@ -101,7 +98,6 @@
       "Extreme": 15
     },
     "RangeAerospace": "Medium",
-    "RangeMinimum": -1,
     "Heat": {
       "Short": 2
     },
@@ -129,7 +125,6 @@
       "Extreme": 15
     },
     "RangeAerospace": "Medium",
-    "RangeMinimum": -1,
     "Heat": {
       "Short": 2
     },

@@ -1,7 +1,5 @@
 ﻿using System;
 using System.Linq;
-using System.Threading.Tasks;
-using Faemiyah.BtDamageResolver.Actors.Logic.Entities;
 using Faemiyah.BtDamageResolver.Actors.Logic.ExpressionSolver;
 using Faemiyah.BtDamageResolver.Api;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories.Providers;
@@ -48,35 +46,20 @@ public abstract class LogicUnitVehicle : LogicUnit
         }
     }
 
-    /// <inheritdoc />
-    public override Task<int> TransformDamageBasedOnUnitType(DamageReport damageReport, Guid damageOwnerId, CombatAction combatAction, int damage)
-    {
-        return Task.FromResult(ResolveHeatExtraDamage(damageReport, damageOwnerId, combatAction, damage));
-    }
-
     /// <summary>
     /// Gets the modifier to motive hits for this unit type.
     /// </summary>
     /// <returns>The modifier to motive hit application.</returns>
-    protected abstract int GetMotiveHitModifier();
+    protected abstract override int GetMotiveHitModifier();
 
     /// <inheritdoc />
     protected override int GetOwnMovementModifier()
     {
-        switch (Unit.MovementClass)
-        {
-            case MovementClass.Normal:
-                return 1;
-            case MovementClass.Fast:
-            case MovementClass.Masc:
-                return Unit.HasFeature(UnitFeature.StabilizedWeapons) ? 1 : 2;
-            default:
-                return 0;
-        }
+        return GetOwnMovementModifierGround();
     }
 
     /// <inheritdoc />
-    protected override async Task ResolveCriticalHit(DamageReport damageReport, Guid damageOwnerId, Location location, int criticalThreatRoll, int inducingDamage, int transformedDamage, CriticalDamageTableType criticalDamageTableType)
+    protected override void ResolveCriticalHit(DamageReport damageReport, Guid damageOwnerId, Location location, int criticalThreatRoll, int inducingDamage, int transformedDamage, CriticalDamageTableType criticalDamageTableType)
     {
         var criticalDamageTable = GetCriticalDamageTable(criticalDamageTableType, location);
 

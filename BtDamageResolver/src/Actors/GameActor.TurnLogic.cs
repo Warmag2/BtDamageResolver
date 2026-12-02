@@ -21,18 +21,18 @@ public partial class GameActor
 {
     /// <summary>
     /// Gets the primary target of the unit.
-    /// Primary target is the target of the first weapon bay firing into the front arc, or the first weapon bay to have a target, if no weapon bays target front arc.
+    /// Primary target is the target of the first weapon bay firing into the front (or nose) arc, or the first weapon bay to have a target, if no weapon bays target that arc.
     /// </summary>
     /// <param name="unitEntry">The unit entry to find primary target for.</param>
     /// <returns>The primary target, or Guid.Empty if no target was found.</returns>
     private static (Guid PrimaryTarget, Arc PrimaryTargetArc) GetPrimaryTarget(UnitEntry unitEntry)
     {
-        Guid? primaryTargetCandidate = null;
+        WeaponBay primaryTargetCandidate = null;
 
         // If unit is not multi-targeting, always use target of first weapon bay.
         if (!unitEntry.MultiTarget)
         {
-            return unitEntry.WeaponBays.FirstOrDefault()?.FiringSolution.Target == null
+            return unitEntry.WeaponBays.Count == 0
                 ? (Guid.Empty, Arc.Default)
                 : (unitEntry.WeaponBays[0].FiringSolution.Target, unitEntry.WeaponBays[0].FiringSolution.RelativeArc);
         }
@@ -43,13 +43,15 @@ public partial class GameActor
             case UnitType.AerospaceFighter:
             case UnitType.Mech:
             case UnitType.MechTripod:
-                primaryTargetCandidate = unitEntry.WeaponBays.Find(w => w.FiringSolution.RelativeArc == Arc.Front)?.FiringSolution.Target;
+                primaryTargetCandidate = unitEntry.WeaponBays
+                    .Find(w => w.FiringSolution.RelativeArc is Arc.Front or Arc.Nose && w.FiringSolution.Target != Guid.Empty);
                 break;
         }
         
         // Units with turrets can select primary target from any arc
         // This is relevant because vehicles and quad mechs may have weapon systems that are fixed to a direction instead of being relative to the
         // torso-twisted arc, and depending on the choice of primary target, weapons in other locations may be able to fire at targets in the same arc.
+        // Also use the same logic for any other unit which did not have a target in its front arc.
         if (primaryTargetCandidate == null)
         {
             var firstBayWithTarget = unitEntry.WeaponBays.Find(w => w.FiringSolution.Target != Guid.Empty);
@@ -57,7 +59,7 @@ public partial class GameActor
             return firstBayWithTarget == null ? (Guid.Empty, Arc.Default) : (firstBayWithTarget.FiringSolution.Target, firstBayWithTarget.FiringSolution.RelativeArc);
         }
 
-        return (primaryTargetCandidate.Value, Arc.Front);
+        return (primaryTargetCandidate.FiringSolution.Target, primaryTargetCandidate.FiringSolution.RelativeArc);
     }
 
     private static void ProcessUnitAmmo(List<DamageReport> damageReports, UnitEntry unit)
@@ -108,25 +110,29 @@ public partial class GameActor
             // No need to check against the player timestamp. If we are here, then this actor state has updated by definition
             _gameActorState.State.TimeStamp = DateTime.UtcNow;
 
-            CheckForPlayerCountEvents();
+            var gameWasReset = CheckForPlayerCountEvents();
 
-            var fireEventHappened = await CheckForFireEvent();
+            var fireEventHappened = CheckForFireEvent();
 
             // If fire event happened or when given an empty unit set, process updated target numbers for everything.
             // Otherwise, only for affected units.
             var targetNumberUpdates = fireEventHappened || updatedUnits == null
-                ? await ProcessTargetNumberUpdatesForUnits()
-                : await ProcessTargetNumberUpdatesForUnits(updatedUnits);
+                ? ProcessTargetNumberUpdatesForUnits()
+                : ProcessTargetNumberUpdatesForUnits(updatedUnits);
 
-            // Save game actor and damage report states before distributing so clients never get ahead of persisted state.
+            // Save states before distributing so clients never get ahead of persisted state.
             await _gameActorState.WriteStateAsync();
+
+            if (fireEventHappened || gameWasReset)
+            {
+                await _gameActorDamageReportState.WriteStateAsync();
+            }
 
             await DistributeGameStateToPlayers(fireEventHappened);
             await DistributeTargetNumberUpdatesToPlayers(targetNumberUpdates);
 
             if (fireEventHappened)
             {
-                await _gameActorDamageReportState.WriteStateAsync();
                 await DistributeDamageReportsToPlayers(_gameActorDamageReportState.State.DamageReports.GetReportsForTurn(_gameActorState.State.Turn));
             }
 
@@ -157,33 +163,38 @@ public partial class GameActor
     /// Checks whether fire event should happen.
     /// </summary>
     /// <returns><b>True</b> if a fire event happened, <b>false</b> otherwise.</returns>
-    private async Task<bool> CheckForFireEvent()
+    private bool CheckForFireEvent()
     {
         if (_gameActorState.State.PlayerStates.Any(p => !p.Value.IsSpectator) && _gameActorState.State.PlayerStates.Where(p => !p.Value.IsSpectator).All(p => p.Value.IsReady))
         {
-            _gameActorState.State.Turn++;
-            _gameActorState.State.TurnTimeStamp = DateTime.UtcNow;
-
-            _logger.LogInformation("All players in game {GameId} are ready. Incrementing turn to {Turn} and performing fire event.", this.GetPrimaryKeyString(), _gameActorState.State.Turn);
+            _logger.LogInformation("All players in game {GameId} are ready. Performing fire event for turn {Turn}.", this.GetPrimaryKeyString(), _gameActorState.State.Turn + 1);
 
             // Clear tagged state before firing tagging weapons
             ClearUnitPenalties(false, true);
             _logger.LogInformation("Firing all tagging weapons in game {GameId}.", this.GetPrimaryKeyString());
-            var tagDamageReports = await ProcessFireEvent(true);
+            var tagDamageReports = ProcessFireEvent(true);
 
             // Apply effects from this turn's damage reports for tagging attacks
             ModifyGameStateBasedOnNarcAndTag(tagDamageReports);
 
             // Fire non-tagging weapons
             _logger.LogInformation("Firing all non-tagging weapons in game {GameId}.", this.GetPrimaryKeyString());
-            var damageReports = await ProcessFireEvent(false);
+            var damageReports = ProcessFireEvent(false);
 
             // Apply effects from this turns damage reports for narc attacks
             ModifyGameStateBasedOnNarcAndTag(damageReports);
 
+            // Commit the turn only after both firing passes have succeeded, so that a failed fire event can be retried cleanly
+            _gameActorState.State.Turn++;
+            _gameActorState.State.TurnTimeStamp = DateTime.UtcNow;
+
+            List<DamageReport> allDamageReports = [.. tagDamageReports, .. damageReports];
+            allDamageReports.ForEach(d => d.Turn = _gameActorState.State.Turn); // Set the turn for all produced damage reports to the current turn
+            _gameActorDamageReportState.State.DamageReports.AddRange(allDamageReports);
+
             // Apply all effects and heat from this turn's damage reports
             ClearUnitPenalties(true, false);
-            ModifyGameStateBasedOnDamageReports([.. tagDamageReports, .. damageReports]);
+            ModifyGameStateBasedOnDamageReports(allDamageReports);
 
             // Unmark ready in local memory
             foreach (var playerState in _gameActorState.State.PlayerStates.Values)
@@ -198,52 +209,47 @@ public partial class GameActor
         return false;
     }
 
-    private async Task<DamageReport> ProcessDamageInstance(DamageInstance damageInstance)
+    private DamageReport ProcessDamageInstance(DamageInstance damageInstance)
     {
         var logicUnit = GetUnitLogic(damageInstance.UnitId);
 
-        return await logicUnit.ResolveDamageInstance(damageInstance, Phase.End, false);
+        return logicUnit.ResolveDamageInstance(damageInstance, Phase.End, false);
     }
 
-    private async Task<List<DamageReport>> ProcessFireEvent(bool processOnlyTags)
+    private List<DamageReport> ProcessFireEvent(bool processOnlyTags)
     {
-        try
-        {
-            var damageReports = new List<DamageReport>();
+        var damageReports = new List<DamageReport>();
 
-            // Reset firing solutions with invalid targets
-            foreach (var bay in _gameActorState.State.PlayerStates.Where(p => !p.Value.IsSpectator).SelectMany(p => p.Value.UnitEntries).SelectMany(u => u.WeaponBays))
+        // Reset firing solutions with invalid targets
+        foreach (var (_, playerState) in _gameActorState.State.PlayerStates.Where(p => !p.Value.IsSpectator))
+        {
+            foreach (var unit in playerState.UnitEntries)
             {
-                if (bay.FiringSolution.Target != Guid.Empty && !await IsUnitInGame(bay.FiringSolution.Target))
+                foreach (var bay in unit.WeaponBays.Where(b => b.FiringSolution.Target != Guid.Empty && !IsUnitInGame(b.FiringSolution.Target)))
                 {
                     var invalidTarget = bay.FiringSolution.Target;
                     bay.FiringSolution.Target = Guid.Empty;
                     bay.TimeStamp = DateTime.UtcNow;
-                    _logger.LogWarning("Player {PlayerId} unit {UnitId} tried to fire at an unit {TargetUnitId} which does not exist or is not in the same game.", this.GetPrimaryKeyString(), bay.Id, invalidTarget);
+                    _logger.LogWarning(
+                        "In game {GameId}, Player {PlayerId} unit {UnitId} tried to fire at an unit {TargetUnitId} which does not exist or is not in the same game.",
+                        this.GetPrimaryKeyString(),
+                        playerState.PlayerId,
+                        unit.Id,
+                        invalidTarget);
                 }
             }
-
-            // Fire
-            foreach (var unit in _gameActorState.State.PlayerStates.Where(p => !p.Value.IsSpectator).SelectMany(p => p.Value.UnitEntries))
-            {
-                damageReports.AddRange(await ProcessUnitFireEvent(unit, processOnlyTags));
-            }
-
-            // Mark that the damage reports happened during this turn
-            damageReports.ForEach(d => d.Turn = _gameActorState.State.Turn);
-
-            _gameActorDamageReportState.State.DamageReports.AddRange(damageReports);
-
-            return damageReports;
         }
-        catch (Exception ex)
+
+        // Fire
+        foreach (var unit in _gameActorState.State.PlayerStates.Where(p => !p.Value.IsSpectator).SelectMany(p => p.Value.UnitEntries))
         {
-            _logger.LogError(ex, "Game {GameId} experienced a critical failure while processing fire event.", this.GetPrimaryKeyString());
-            throw new InvalidOperationException($"Game {this.GetPrimaryKeyString()} experienced a critical failure while processing fire event.", ex);
+            damageReports.AddRange(ProcessUnitFireEvent(unit, processOnlyTags));
         }
+
+        return damageReports;
     }
 
-    private async Task<List<DamageReport>> ProcessUnitFireEvent(UnitEntry unitEntry, bool processOnlyTags)
+    private List<DamageReport> ProcessUnitFireEvent(UnitEntry unitEntry, bool processOnlyTags)
     {
         var damageReports = new List<DamageReport>();
 
@@ -260,7 +266,7 @@ public partial class GameActor
                 {
                     var logicUnitDefender = GetUnitLogic(weaponBay.FiringSolution.Target);
                     var isPrimaryTarget = weaponBay.FiringSolution.Target == primaryTarget;
-                    damageReports.AddRange(await logicUnitAttacker.ResolveCombatForBay(logicUnitDefender, primaryTargetArc, weaponBay.FiringSolution, isPrimaryTarget, processOnlyTags, weaponBay));
+                    damageReports.AddRange(logicUnitAttacker.ResolveCombatForBay(logicUnitDefender, primaryTargetArc, weaponBay.FiringSolution, isPrimaryTarget, processOnlyTags, weaponBay));
                 }
             }
             else
@@ -270,9 +276,14 @@ public partial class GameActor
                 if (primaryTarget != Guid.Empty)
                 {
                     var logicUnitDefender = GetUnitLogic(primaryTarget);
-                    damageReports.AddRange(await logicUnitAttacker.ResolveCombatForBay(logicUnitDefender, primaryTargetArc, unitEntry.WeaponBays[0].FiringSolution, true, processOnlyTags, weaponBay));
+                    damageReports.AddRange(logicUnitAttacker.ResolveCombatForBay(logicUnitDefender, primaryTargetArc, unitEntry.WeaponBays[0].FiringSolution, true, processOnlyTags, weaponBay));
                 }
             }
+        }
+
+        if (!processOnlyTags && logicUnitAttacker.IsHeatTracking())
+        {
+            damageReports.Add(logicUnitAttacker.ResolveNonWeaponHeat());
         }
 
         return damageReports;
@@ -283,7 +294,7 @@ public partial class GameActor
     /// </summary>
     /// <param name="unitEntry">The unit to calculate target numbers for.</param>
     /// <returns>A list of target number updates.</returns>
-    private async Task<TargetNumberUpdate> ProcessUnitTargetNumbers(UnitEntry unitEntry)
+    private TargetNumberUpdate ProcessUnitTargetNumbers(UnitEntry unitEntry)
     {
         var targetNumberUpdate = new TargetNumberUpdate
         {
@@ -305,7 +316,7 @@ public partial class GameActor
             var target = unitEntry.MultiTarget ? weaponBay.FiringSolution.Target : primaryTarget;
 
             // Only calculate for units which are in the game
-            if (target != Guid.Empty && await IsUnitInGame(target))
+            if (target != Guid.Empty && IsUnitInGame(target))
             {
                 logicUnitDefender = GetUnitLogic(target);
                 setBlankNumbers = false;
@@ -320,7 +331,7 @@ public partial class GameActor
                         "In Game {GameId}, unit {UnitId} tried to calculate target numbers for target {TargetUnitId} which does not exist or is not in the same game.",
                         this.GetPrimaryKeyString(),
                         unitEntry.Id,
-                        weaponBay.FiringSolution.Target);
+                        target);
                 }
             }
 
@@ -331,7 +342,7 @@ public partial class GameActor
                     var attackLog = new AttackLog();
                     var isPrimaryTarget = target == primaryTarget;
 
-                    FiringSolution firingSolution = unitEntry.MultiTarget ? weaponBay.FiringSolution : unitEntry.WeaponBays[0].FiringSolution;
+                    var firingSolution = unitEntry.MultiTarget ? weaponBay.FiringSolution : unitEntry.WeaponBays[0].FiringSolution;
                     var (targetNumber, rangeBracket) = logicUnitAttacker.ResolveHitModifier(attackLog, logicUnitDefender, primaryTargetArc, firingSolution, isPrimaryTarget, weaponEntry);
 
                     var (ammoEstimate, ammoMax) = logicUnitAttacker.ProjectAmmo(targetNumber, rangeBracket, weaponEntry);
@@ -366,20 +377,11 @@ public partial class GameActor
                         });
                 }
             }
-
-            if (!setBlankNumbers)
-            {
-                _logger.LogInformation("GameActor {GameId} succeeded in calculating target numbers for unit {UnitId}.", this.GetPrimaryKeyString(), unitEntry.Id);
-            }
-            else
-            {
-                _logger.LogInformation("GameActor {GameId} succeeded in setting blank target numbers for unit {UnitId}.", this.GetPrimaryKeyString(), unitEntry.Id);
-            }
         }
 
         if (logicUnitAttacker.IsHeatTracking())
         {
-            var nonWeaponHeatDamageReport = await logicUnitAttacker.ResolveNonWeaponHeat();
+            var nonWeaponHeatDamageReport = logicUnitAttacker.ResolveNonWeaponHeat();
 
             var attackerHeat = nonWeaponHeatDamageReport.ConsumablesAttackers[logicUnitAttacker.Unit.Id].Heat;
 
@@ -387,7 +389,7 @@ public partial class GameActor
             targetNumberUpdate.HeatWorstCase += attackerHeat;
         }
 
-        _logger.LogInformation("GameActor {GameId} finished calculating new target number values for unit {UnitId}.", this.GetPrimaryKeyString(), unitEntry.Id);
+        _logger.LogInformation("GameActor {GameId} calculated new target number values for unit {UnitId}.", this.GetPrimaryKeyString(), unitEntry.Id);
 
         return targetNumberUpdate;
     }
@@ -414,19 +416,38 @@ public partial class GameActor
         }
     }
 
-    private void ModifyGameStateBasedOnDamageReports(List<DamageReport> damageReports)
+    /// <summary>
+    /// Applies incoming heat and EMP damage from damage reports to the target units.
+    /// </summary>
+    /// <param name="damageReports">The damage reports.</param>
+    /// <returns>The set of unit IDs whose consumables were changed.</returns>
+    private HashSet<Guid> ApplyIncomingHeatAndEmp(List<DamageReport> damageReports)
     {
-        // Comb through damage reports to find incoming heat damage and EMP damage effects
+        var affectedUnits = new HashSet<Guid>();
+
         foreach (var damageReport in damageReports)
         {
             var heatToTarget = damageReport.DamagePaperDoll.GetTotalDamageOfType(SpecialDamageType.Heat);
             var empToTarget = damageReport.DamagePaperDoll.GetTotalDamageOfType(SpecialDamageType.Emp);
 
+            if (heatToTarget == 0 && empToTarget == 0)
+            {
+                continue;
+            }
+
             var unitEntry = GetUnit(damageReport.TargetUnitId);
 
             unitEntry.Consumables.Heat += heatToTarget;
             unitEntry.Consumables.Penalty += empToTarget;
+            affectedUnits.Add(unitEntry.Id);
         }
+
+        return affectedUnits;
+    }
+
+    private void ModifyGameStateBasedOnDamageReports(List<DamageReport> damageReports)
+    {
+        ApplyIncomingHeatAndEmp(damageReports);
 
         // Heat sinks for all units operate after damage resolution
         foreach (var (_, playerState) in _gameActorState.State.PlayerStates)

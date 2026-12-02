@@ -37,12 +37,7 @@ public class LogicUnitVehicleVtol : LogicUnitVehicle
     /// <inheritdoc />
     public override int GetFeatureModifier(Weapon weapon)
     {
-        if (weapon.HasFeature(WeaponFeature.Flak, out var flakFeatureEntry))
-        {
-            return MathExpression.Parse(flakFeatureEntry.Data);
-        }
-
-        return 0;
+        return GetFeatureModifierAirborne(weapon);
     }
 
     /// <inheritdoc />

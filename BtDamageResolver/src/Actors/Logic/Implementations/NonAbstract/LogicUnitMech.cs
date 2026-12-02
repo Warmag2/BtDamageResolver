@@ -2,7 +2,6 @@
 using Faemiyah.BtDamageResolver.Api;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories.Providers;
 using Faemiyah.BtDamageResolver.Api.Entities;
-using Faemiyah.BtDamageResolver.Api.Enums;
 using Faemiyah.BtDamageResolver.Api.Options;
 using Microsoft.Extensions.Logging;
 
@@ -24,11 +23,5 @@ public class LogicUnitMech : LogicUnitMechBase
     /// <param name="unit">The unit.</param>
     public LogicUnitMech(ILogger<LogicUnitMech> logger, GameOptions gameOptions, IMathExpression mathExpression, RepositoryProvider repositoryProvider, IResolverRandom resolverRandom, UnitEntry unit) : base(logger, gameOptions, mathExpression, repositoryProvider, resolverRandom, unit)
     {
-    }
-
-    /// <inheritdoc />
-    public override PaperDollType GetPaperDollType()
-    {
-        return PaperDollType.Mech;
     }
 }

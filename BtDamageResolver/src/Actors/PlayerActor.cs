@@ -26,7 +26,6 @@ public partial class PlayerActor : Grain, IPlayerActor
     /// </summary>
     /// <param name="playerActorState">The state object for this actor.</param>
     /// <param name="logger">The logger.</param>
-    /// <param name="loggingOptions">The logging options.</param>
     /// <param name="communicationServiceClient">The communication service client.</param>
     /// <param name="hasher">The password hasher.</param>
     public PlayerActor(

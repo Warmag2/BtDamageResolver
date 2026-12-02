@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Actors.Logic.Entities;
 using Faemiyah.BtDamageResolver.Actors.Logic.ExpressionSolver;
 using Faemiyah.BtDamageResolver.Actors.Logic.Interfaces;
@@ -56,7 +55,7 @@ public class LogicUnitInfantry : LogicUnitTrooper
     }
 
     /// <inheritdoc />
-    public override async Task<int> TransformDamageBasedOnUnitType(DamageReport damageReport, Guid damageOwnerId, CombatAction combatAction, int damage)
+    public override int TransformDamageBasedOnUnitType(DamageReport damageReport, Guid damageOwnerId, CombatAction combatAction, int damage)
     {
         // Battle armor units have special rules when damaging infantry.
         // Typically infantry damage does not care about the number of hits a weapon does, but battle armor unit attacks are resolved individually.
@@ -65,7 +64,7 @@ public class LogicUnitInfantry : LogicUnitTrooper
             if (combatAction.Weapon.HasSpecialDamage(SpecialDamageType.Burst, out var battleArmorBurstFeatureEntry))
             {
                 damageReport.Log(new AttackLogEntry(AttackLogEntryType.Information, damageOwnerId, "Troopers with burst weapons attack infantry individually"));
-                var hits = await ResolveClusterValue(damageReport, this, combatAction, combatAction.Troopers, 0);
+                var hits = ResolveClusterValue(damageReport, this, combatAction, combatAction.Troopers, 0);
                 damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, damageOwnerId, "Troopers hit count with AP weapons against infantry", hits));
 
                 var burstDamage = 0;
@@ -146,12 +145,12 @@ public class LogicUnitInfantry : LogicUnitTrooper
     }
 
     /// <inheritdoc />
-    protected override async Task<int> ResolveTotalOutgoingDamage(DamageReport damageReport, ILogicUnit target, CombatAction combatAction)
+    protected override int ResolveTotalOutgoingDamage(DamageReport damageReport, ILogicUnit target, CombatAction combatAction)
     {
-        return await RapidFireWrapper(damageReport, target, combatAction, () => ResolveTotalOutgoingDamageInternalInfantry(damageReport, target, combatAction));
+        return RapidFireWrapper(damageReport, target, combatAction, () => ResolveTotalOutgoingDamageInternalInfantry(damageReport, target, combatAction));
     }
 
-    private async Task<int> ResolveTotalOutgoingDamageInternalInfantry(DamageReport damageReport, ILogicUnit target, CombatAction combatAction)
+    private int ResolveTotalOutgoingDamageInternalInfantry(DamageReport damageReport, ILogicUnit target, CombatAction combatAction)
     {
         var clusterTable = RepositoryProvider.ClusterTableRepository.Get(combatAction.Weapon.ClusterTable);
         var damage = clusterTable.GetDamage(Unit.Troopers);
@@ -162,7 +161,7 @@ public class LogicUnitInfantry : LogicUnitTrooper
             var clusterBonus = ResolveClusterBonus(damageReport, Unit.Id, target, combatAction);
 
             damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, Unit.Id, "Total cluster modifier", clusterBonus));
-            return await ResolveClusterValue(damageReport, target, combatAction, damage, clusterBonus);
+            return ResolveClusterValue(damageReport, target, combatAction, damage, clusterBonus);
         }
 
         throw new ArgumentOutOfRangeException(combatAction.Weapon.Name, "All infantry weapons should be cluster weapons.");

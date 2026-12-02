@@ -27,7 +27,7 @@ public abstract partial class LogicUnit
 
         var modifiers = new (string Label, int Value)[]
         {
-            ("Base hit modifier", weapon.AttackType == AttackType.Normal ? Unit.Gunnery : Unit.Piloting),
+            ("Base hit modifier", GetBaseSkillModifier(weapon)),
             ("Hit modifier from multiple targets", GetMultiTargetModifier(primaryTargetArc, firingSolution, isPrimaryTarget, weapon)),
             ("Hit modifier from heat effects", Unit.GetHeatAttackPenalty()),
             ("Hit modifier from EMP effects", GetPenaltyModifier()),
@@ -173,7 +173,7 @@ public abstract partial class LogicUnit
     /// <returns>The modifier for firing below weapon minimum range.</returns>
     protected virtual int GetMinimumRangeModifier(FiringSolution firingSolution, Weapon weapon)
     {
-        if (firingSolution.Distance <= weapon.RangeMinimum)
+        if (weapon.RangeMinimum > 0 && firingSolution.Distance <= weapon.RangeMinimum)
         {
             return weapon.RangeMinimum - firingSolution.Distance + 1;
         }
@@ -193,6 +193,39 @@ public abstract partial class LogicUnit
         }
 
         return GetMovementClassModifierInternal();
+    }
+
+    /// <summary>
+    /// Gets the to-hit modifier from flak weapons against an airborne unit.
+    /// </summary>
+    /// <param name="weapon">The weapon being fired.</param>
+    /// <returns>The to-hit modifier from flak weapons against an airborne unit.</returns>
+    protected int GetFeatureModifierAirborne(Weapon weapon)
+    {
+        if (weapon.HasFeature(WeaponFeature.Flak, out var flakFeatureEntry))
+        {
+            return MathExpression.Parse(flakFeatureEntry.Data);
+        }
+
+        return 0;
+    }
+
+    /// <summary>
+    /// Gets the movement modifier from the own non-jumping movement of a ground unit.
+    /// </summary>
+    /// <returns>The movement modifier from the own non-jumping movement of a ground unit.</returns>
+    protected int GetOwnMovementModifierGround()
+    {
+        switch (Unit.MovementClass)
+        {
+            case MovementClass.Normal:
+                return 1;
+            case MovementClass.Fast:
+            case MovementClass.Masc:
+                return Unit.HasFeature(UnitFeature.StabilizedWeapons) ? 1 : 2;
+            default:
+                return 0;
+        }
     }
 
     /// <summary>
@@ -245,6 +278,23 @@ public abstract partial class LogicUnit
         return 0;
     }
 
+    private int GetBaseSkillModifier(Weapon weapon)
+    {
+        switch (weapon.AttackType)
+        {
+            case AttackType.Normal:
+            case AttackType.TargetAcquisition:
+            case AttackType.Artillery:
+                return Unit.Gunnery;
+            case AttackType.Melee:
+            case AttackType.Kick:
+            case AttackType.Punch:
+                return Unit.Piloting;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(weapon), weapon.AttackType, $"Attack type {weapon.AttackType} of weapon {weapon.Name} has no base skill.");
+        }
+    }
+
     private static int GetEvasionModifier(ILogicUnit target)
     {
         switch (target.Unit.Type)
@@ -268,7 +318,7 @@ public abstract partial class LogicUnit
     {
         var movementClassModifier = target.GetMovementClassModifierBasedOnUnitType();
 
-        // Missile weapons ignore attacker movement modifier if the target is tagged and they have homing munitions
+        // Homing missiles ignore the target movement class modifier if the target is tagged or narced
         if (movementClassModifier > 0 &&
             weapon.HasFeature(WeaponFeature.Homing, out _) &&
             (target.Unit.Tagged || target.Unit.Narced))
@@ -396,6 +446,7 @@ public abstract partial class LogicUnit
                 switch (firingSolution.RelativeArc)
                 {
                     case Arc.Front:
+                    case Arc.Nose:
                         return 1;
                     default:
                         return 2;
@@ -451,6 +502,8 @@ public abstract partial class LogicUnit
 
     private int GetQuirkModifier(ILogicUnit target, Weapon weapon)
     {
+        var modifier = 0;
+
         if (Unit.HasFeature(UnitFeature.TargetingAntiAir))
         {
             switch (target.Unit.Type)
@@ -460,16 +513,17 @@ public abstract partial class LogicUnit
                 case UnitType.AerospaceDropshipSpheroid:
                 case UnitType.AerospaceFighter:
                 case UnitType.VehicleVtol:
-                    return -2;
+                    modifier -= 2;
+                    break;
             }
         }
 
         if (Unit.HasFeature(UnitFeature.BattleFists) && weapon.AttackType == AttackType.Punch)
         {
-            return -1;
+            modifier -= 1;
         }
 
-        return 0;
+        return modifier;
     }
 
     private int GetRangeModifier(RangeBracket rangeBracket)

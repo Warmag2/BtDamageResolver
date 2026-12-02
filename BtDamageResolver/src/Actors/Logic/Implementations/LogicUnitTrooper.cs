@@ -55,11 +55,11 @@ public abstract class LogicUnitTrooper : LogicUnit
             case Stance.Hardened:
                 transformedDamage = (int)Math.Ceiling(damageAmount / 2.0m);
                 damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, damageOwnerId, "Damage transformed by hardened cover", transformedDamage));
-                return (int)Math.Ceiling(damageAmount / 2.0m);
+                return transformedDamage;
             case Stance.Heavy:
                 transformedDamage = (int)Math.Ceiling(damageAmount / 4.0m);
                 damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, damageOwnerId, "Damage transformed by heavy cover", transformedDamage));
-                return (int)Math.Ceiling(damageAmount / 4.0m);
+                return transformedDamage;
             default:
                 return damageAmount;
         }

@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using Faemiyah.BtDamageResolver.Actors.Extensions;
 using Faemiyah.BtDamageResolver.Actors.Logic.Interfaces;
 using Faemiyah.BtDamageResolver.Api.Entities;
 using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
@@ -84,8 +85,8 @@ public partial class LogicUnit
             case UnitType.Mech:
             case UnitType.MechTripod:
             case UnitType.MechQuad:
-                // Melee attacks against crouched mechs hit punch table
-                if ((attackType == AttackType.Melee || attackType == AttackType.Kick) && target.Unit.Stance is Stance.Crouch)
+                // Kicks against crouched mechs hit the punch table
+                if (attackType == AttackType.Kick && target.Unit.Stance is Stance.Crouch)
                 {
                     transformedAttackType = AttackType.Punch;
                 }
@@ -185,7 +186,7 @@ public partial class LogicUnit
         var transformedRules = new List<Rule>();
 
         // Floating critical may only apply to mechs
-        if (gameOptions.Rules[Rule.FloatingCritical] && attackType == AttackType.Normal)
+        if (gameOptions.IsRuleActive(Rule.FloatingCritical) && attackType == AttackType.Normal)
         {
             switch (target.Unit.Type)
             {
@@ -198,7 +199,7 @@ public partial class LogicUnit
         }
 
         // Improved vehicle survivability may only apply to vehicles
-        if (gameOptions.Rules[Rule.ImprovedVehicleSurvivability])
+        if (gameOptions.IsRuleActive(Rule.ImprovedVehicleSurvivability))
         {
             switch (target.Unit.Type)
             {

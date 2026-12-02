@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Actors.Logic.Entities;
 using Faemiyah.BtDamageResolver.Actors.Logic.ExpressionSolver;
 using Faemiyah.BtDamageResolver.Actors.Logic.Interfaces;
@@ -36,12 +35,7 @@ public abstract class LogicUnitAerospace : LogicUnit
     /// <inheritdoc />
     public override int GetFeatureModifier(Weapon weapon)
     {
-        if (weapon.HasFeature(WeaponFeature.Flak, out var flakFeatureEntry))
-        {
-            return MathExpression.Parse(flakFeatureEntry.Data);
-        }
-
-        return 0;
+        return GetFeatureModifierAirborne(weapon);
     }
 
     /// <inheritdoc />
@@ -88,7 +82,7 @@ public abstract class LogicUnitAerospace : LogicUnit
     }
 
     /// <inheritdoc />
-    protected override async Task ResolveCriticalHit(DamageReport damageReport, Guid damageOwnerId, Location location, int criticalThreatRoll, int inducingDamage, int transformedDamage, CriticalDamageTableType criticalDamageTableType)
+    protected override void ResolveCriticalHit(DamageReport damageReport, Guid damageOwnerId, Location location, int criticalThreatRoll, int inducingDamage, int transformedDamage, CriticalDamageTableType criticalDamageTableType)
     {
         var criticalDamageTable = GetCriticalDamageTable(criticalDamageTableType, location);
 
@@ -109,7 +103,7 @@ public abstract class LogicUnitAerospace : LogicUnit
     protected override List<DamagePacket> ResolveDamagePackets(DamageReport damageReport, Guid damageOwnerId, ILogicUnit target, CombatAction combatAction, int damage)
     {
         // Missile weapons which do 0 damage have been shot down. Return an empty list.
-        if (combatAction.Weapon.Type == WeaponType.Missile && damage == 0)
+        if (combatAction.Weapon.Type == WeaponType.Missile && damage <= 0)
         {
             damageReport.Log(new AttackLogEntry(AttackLogEntryType.Information, damageOwnerId, "Missile weapon has been shot down and does no damage"));
             return [];
@@ -132,7 +126,7 @@ public abstract class LogicUnitAerospace : LogicUnit
     /// Resolve heat for a single hit instance.
     /// </summary>
     /// <remarks>
-    /// Calculation for capital ships.
+    /// Calculation for capital ships. Follows the StratOps heat-by-bay rule: only weapons in range of the target produce heat.
     /// </remarks>
     /// <param name="weapon">The combat action to resolve heat for.</param>
     /// <param name="rangeBracket">The range bracket to resolve heat for.</param>
@@ -143,14 +137,14 @@ public abstract class LogicUnitAerospace : LogicUnit
     }
 
     /// <inheritdoc />
-    protected override Task<int> ResolveTotalOutgoingDamage(DamageReport damageReport, ILogicUnit target, CombatAction combatAction)
+    protected override int ResolveTotalOutgoingDamage(DamageReport damageReport, ILogicUnit target, CombatAction combatAction)
     {
         var damageValue = 0;
 
         switch (combatAction.Weapon.Type)
         {
             case WeaponType.Missile:
-                if (target.Unit.HasFeature(UnitFeature.Ams))
+                if (target.Unit.HasFeature(UnitFeature.Ams) && !IsSingleMissile(combatAction.Weapon, combatAction.RangeBracket))
                 {
                     if (combatAction.Weapon.HasFeature(WeaponFeature.AmsImmune, out _))
                     {
@@ -158,17 +152,19 @@ public abstract class LogicUnitAerospace : LogicUnit
                     }
                     else
                     {
-                        var amsPenalty = ResolverRandom.Next(6);
-                        damageReport.Log(new AttackLogEntry(AttackLogEntryType.DiceRoll, Unit.Id, "Defender AMS roll for cluster damage reduction", amsPenalty));
+                        // Flat AMS reduction of 3 damage for missile weapons.
+                        var amsPenalty = 3;
+                        damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, Unit.Id, "Defender AMS reduces incoming damage by", amsPenalty));
                         damageValue -= amsPenalty;
 
                         damageReport.SpendAmmoDefender("AMS", 1);
                     }
                 }
 
+                // ECM as a weak AMS, like for land units
                 if (target.Unit.HasFeature(UnitFeature.Ecm))
                 {
-                    var ecmPenalty = ResolverRandom.Next(3);
+                    var ecmPenalty = 1;
                     damageReport.Log(new AttackLogEntry(AttackLogEntryType.DiceRoll, Unit.Id, "Defender ECM roll for cluster damage reduction", ecmPenalty));
                     damageValue -= ecmPenalty;
                 }
@@ -179,14 +175,16 @@ public abstract class LogicUnitAerospace : LogicUnit
         // Glancing blow for cluster aerospace weapons (improvised rule, since aerospace units do not normally use clustering)
         if (combatAction.Weapon.HasFeature(WeaponFeature.Cluster, out _) && target.IsGlancingBlow(combatAction.MarginOfSuccess))
         {
-            var glancingBlowPenalty = ResolverRandom.Next(6);
-            damageReport.Log(new AttackLogEntry(AttackLogEntryType.DiceRoll, Unit.Id, "Defender roll for cluster damage reduction from glancing blow", glancingBlowPenalty));
+            var glancingBlowPenalty = 3;
+            damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, Unit.Id, $"Unit feature {UnitFeature.NarrowLowProfile} modifies received cluster damage by", glancingBlowPenalty));
             damageValue -= glancingBlowPenalty;
         }
 
-        damageValue += Math.Clamp(combatAction.Weapon.DamageAerospace[combatAction.RangeBracket], 0, int.MaxValue);
+        // If there is any incoming damage at all, it can be reduced, but not under 1
+        var incomingDamage = combatAction.Weapon.DamageAerospace[combatAction.RangeBracket];
+        damageValue = Math.Max(incomingDamage > 0 ? 1 : 0, damageValue + incomingDamage);
         damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, Unit.Id, "Total damage value", damageValue));
 
-        return Task.FromResult(damageValue);
+        return damageValue;
     }
 }

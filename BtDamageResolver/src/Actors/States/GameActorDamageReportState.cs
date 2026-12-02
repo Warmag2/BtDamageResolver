@@ -4,7 +4,7 @@ using Faemiyah.BtDamageResolver.Api.Entities;
 namespace Faemiyah.BtDamageResolver.Actors.States;
 
 /// <summary>
-/// The internal state of a game actor.
+/// The damage report state of a game actor.
 /// </summary>
 [Serializable]
 public class GameActorDamageReportState

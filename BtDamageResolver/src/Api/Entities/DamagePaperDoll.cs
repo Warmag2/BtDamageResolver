@@ -81,7 +81,7 @@ public class DamagePaperDoll
     /// <summary>
     /// Record damage to this damage report.
     /// </summary>
-    /// <param name="location">The location to record to.</param>
+    /// <param name="creatorId">The ID of the creator recording the damage.</param>
     /// <param name="damageEntry">The damage entry to record.</param>
     public void RecordDamage(Guid creatorId, DamageEntry damageEntry)
     {
@@ -91,8 +91,8 @@ public class DamagePaperDoll
     /// <summary>
     /// Record damage to this damage report.
     /// </summary>
-    /// <param name="location">The location to record to.</param>
-    /// <param name="damageEntry">The damage entry to record.</param>
+    /// <param name="creatorId">The ID of the creator recording the damage.</param>
+    /// <param name="damageEntries">The damage entries to record.</param>
     public void RecordDamage(Guid creatorId, List<DamageEntry> damageEntries)
     {
         DamageCollection.Insert(creatorId, damageEntries);

@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Actors.Logic.Entities;
 using Faemiyah.BtDamageResolver.Actors.Logic.ExpressionSolver;
 using Faemiyah.BtDamageResolver.Api;
@@ -39,20 +38,19 @@ public abstract class LogicUnitAerospaceLarge : LogicUnitAerospace
     }
 
     /// <inheritdoc />
-    public override Task<int> TransformDamageBasedOnUnitType(DamageReport damageReport, Guid damageOwnerId, CombatAction combatAction, int damage)
-    {
-        return Task.FromResult(ResolveHeatExtraDamage(damageReport, damageOwnerId, combatAction, damage));
-    }
-
-    /// <inheritdoc />
-    protected override async Task<List<(Weapon Weapon, WeaponEntry WeaponEntry)>> GetActiveWeaponsFromBay(WeaponBay weaponBay)
+    protected override List<(Weapon Weapon, WeaponEntry WeaponEntry)> GetActiveWeaponsFromBay(WeaponBay weaponBay)
     {
         if (!weaponBay.Weapons.All(w => w.Modifier == weaponBay.Weapons[0].Modifier))
         {
             throw new InvalidOperationException("Malformed weapon bay. Weapons have different static modifiers. Cannot resolve combat.");
         }
 
-        var weaponWeaponEntryPairs = await base.GetActiveWeaponsFromBay(weaponBay);
+        var weaponWeaponEntryPairs = base.GetActiveWeaponsFromBay(weaponBay);
+
+        if (weaponWeaponEntryPairs.Count == 0)
+        {
+            return [];
+        }
 
         var (successful, weapon) = Weapon.CreateWeaponBayWeapon(weaponWeaponEntryPairs.Select(w => w.Weapon).ToList());
 
@@ -67,27 +65,17 @@ public abstract class LogicUnitAerospaceLarge : LogicUnitAerospace
     }
 
     /// <inheritdoc />
-    protected override async Task ResolveAmmo(DamageReport hitCalculationDamageReport, CombatAction combatAction)
+    protected override void SpendAmmoForCombatAction(DamageReport hitCalculationDamageReport, CombatAction combatAction)
     {
-        if (!combatAction.ActionHappened)
-        {
-            hitCalculationDamageReport.Log(new AttackLogEntry(AttackLogEntryType.Information, Unit.Id, $"Combat action was cancelled for {combatAction.Weapon.Name} and no ammo will be expended"));
-            return;
-        }
-
-        // All units may expend ammo when firing, so an unit type check is skipped
-        // Bail out if ammo is not used by this weapon or the combat action was cancelled
-        if (!combatAction.Weapon.UsesAmmo)
-        {
-            return;
-        }
-
-        // In large aerospace craft, all weapons in the bay are combined, so it is not possible to only fire a part of them.
-        // I.e. when applying ammo usage, calculate it for all weapons in the bay.
-        foreach (var weaponEntry in combatAction.WeaponsAerospace)
+        // In large aerospace craft, all weapons in the bay fire together, but only the active weapons which are in range expend ammo.
+        foreach (var weaponEntry in combatAction.WeaponsAerospace.Where(w => w.State == WeaponState.Active))
         {
             var weapon = FormWeapon(weaponEntry);
-            SpendAmmo(hitCalculationDamageReport, weapon);
+
+            if (weapon.RangeAerospace >= combatAction.RangeBracket)
+            {
+                SpendAmmo(hitCalculationDamageReport, weapon);
+            }
         }
     }
 }

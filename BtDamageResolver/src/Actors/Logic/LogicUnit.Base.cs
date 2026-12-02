@@ -35,9 +35,9 @@ public partial class LogicUnit
     }
 
     /// <inheritdoc />
-    public virtual bool IsHeatTracking()
+    public bool IsHeatTracking()
     {
-        return false;
+        return Unit.IsHeatTracking();
     }
 
     /// <inheritdoc />

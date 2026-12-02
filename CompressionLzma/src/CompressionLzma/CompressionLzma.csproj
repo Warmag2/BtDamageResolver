@@ -12,6 +12,9 @@
     <Company />
     <Product>7-Zip</Product>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- Vendored 7-Zip code, not held to the repository code style -->
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>

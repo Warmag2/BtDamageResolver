@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Actors.Logic.Entities;
 using Faemiyah.BtDamageResolver.Api.Entities;
 using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
@@ -41,7 +40,7 @@ public partial class LogicUnit
     }
 
     /// <inheritdoc/>
-    public async Task<DamageReport> ResolveNonWeaponHeat()
+    public DamageReport ResolveNonWeaponHeat()
     {
         // Create a movement damage report
         var nonWeaponDamageReport = new DamageReport

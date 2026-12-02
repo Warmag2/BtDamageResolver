@@ -26,6 +26,7 @@ public class LogicUnitFactory : ILogicUnitFactory
     /// </summary>
     /// <param name="loggerFactory">The logger factory.</param>
     /// <param name="mathExpression">The math expression solver.</param>
+    /// <param name="repositoryProvider">The repository provider.</param>
     /// <param name="random">The random number generator.</param>
     public LogicUnitFactory(ILoggerFactory loggerFactory, IMathExpression mathExpression, RepositoryProvider repositoryProvider, IResolverRandom random)
     {

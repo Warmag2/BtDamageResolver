@@ -1,4 +1,5 @@
 ﻿using Faemiyah.BtDamageResolver.Actors.Logic.Entities;
+using Faemiyah.BtDamageResolver.Actors.Logic.Extensions;
 using Faemiyah.BtDamageResolver.Actors.Logic.Interfaces;
 using Faemiyah.BtDamageResolver.Api.Entities;
 using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
@@ -27,7 +28,7 @@ public partial class LogicUnit
 
         // Single missile handling. If AMS destroys the only missile, this causes a total miss.
         // In this type of a case, streak missiles such as a hypothetical SRM-1 would still have fired.
-        if (combatAction.Weapon.Type == WeaponType.Missile && Unit.HasFeature(UnitFeature.Ams) && combatAction.HitHappened && (combatAction.Weapon.Damage[combatAction.RangeBracket] == 1 || !combatAction.Weapon.HasFeature(WeaponFeature.Cluster, out _)))
+        if (Unit.HasFeature(UnitFeature.Ams) && combatAction.HitHappened && IsSingleMissile(combatAction.Weapon, combatAction.RangeBracket))
         {
             if (combatAction.Weapon.HasFeature(WeaponFeature.AmsImmune, out _))
             {
@@ -76,8 +77,20 @@ public partial class LogicUnit
         }
     }
 
+    /// <summary>
+    /// Checks whether the weapon fires a single missile, which AMS either destroys completely or not at all.
+    /// </summary>
+    /// <param name="weapon">The weapon.</param>
+    /// <param name="rangeBracket">The range bracket the weapon fires at.</param>
+    /// <returns><b>True</b> if the weapon fires a single missile, <b>false</b> otherwise.</returns>
+    protected static bool IsSingleMissile(Weapon weapon, RangeBracket rangeBracket)
+    {
+        return weapon.Type == WeaponType.Missile && (weapon.Damage[rangeBracket] == 1 || !weapon.HasFeature(WeaponFeature.Cluster, out _));
+    }
+
     private CombatAction ResolveHit(DamageReport hitCalculationDamageReport, ILogicUnit target, Arc primaryTargetArc, FiringSolution firingSolution, bool isPrimaryTarget, Weapon weapon, WeaponBay weaponBay, WeaponEntry weaponEntry)
     {
+        weapon = weapon.InsertVariables(firingSolution, Unit);
         hitCalculationDamageReport.Log(new AttackLogEntry(AttackLogEntryType.FiringSolution, Unit.Id, weapon.Name));
 
         var (targetNumber, rangeBracket) = ResolveHitModifier(hitCalculationDamageReport.AttackLog, target, primaryTargetArc, firingSolution, isPrimaryTarget, weapon, weaponEntry);
@@ -104,13 +117,11 @@ public partial class LogicUnit
         var hitRoll = ResolverRandom.D26();
         hitCalculationDamageReport.Log(new AttackLogEntry(AttackLogEntryType.DiceRoll, Unit.Id, "To-hit roll", hitRoll));
 
-        var hitHappened = hitRoll >= targetNumber;
-
         var combatAction = new CombatAction
         {
             ActionHappened = true,
             FiringSolution = firingSolution,
-            HitHappened = hitHappened,
+            HitHappened = hitRoll >= targetNumber,
             MarginOfSuccess = hitRoll - targetNumber,
             RangeBracket = rangeBracket,
             UnitType = Unit.Type,
@@ -122,7 +133,7 @@ public partial class LogicUnit
         // Transform combat action if necessary
         target.TransformCombatAction(hitCalculationDamageReport, combatAction);
 
-        if (hitHappened)
+        if (combatAction.HitHappened)
         {
             hitCalculationDamageReport.Log(new AttackLogEntry(AttackLogEntryType.Hit, Unit.Id, weapon.Name));
         }

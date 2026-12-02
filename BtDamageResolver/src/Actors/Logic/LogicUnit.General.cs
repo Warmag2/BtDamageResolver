@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Actors.Logic.Entities;
 using Faemiyah.BtDamageResolver.Actors.Logic.Interfaces;
 using Faemiyah.BtDamageResolver.Api.Entities;
@@ -16,12 +15,12 @@ namespace Faemiyah.BtDamageResolver.Actors.Logic;
 public partial class LogicUnit
 {
     /// <inheritdoc />
-    public virtual async Task<List<DamageReport>> ResolveCombatForBay(ILogicUnit target, Arc primaryTargetArc, FiringSolution firingSolution, bool isPrimaryTarget, bool processOnlyTags, WeaponBay weaponBay)
+    public virtual List<DamageReport> ResolveCombatForBay(ILogicUnit target, Arc primaryTargetArc, FiringSolution firingSolution, bool isPrimaryTarget, bool processOnlyTags, WeaponBay weaponBay)
     {
         var allDamageReports = new List<DamageReport>();
         var damageReportCombatActionPairs = new List<(DamageReport DamageReport, CombatAction CombatAction)>();
 
-        foreach (var (weapon, weaponEntry) in await GetActiveWeaponsFromBay(weaponBay))
+        foreach (var (weapon, weaponEntry) in GetActiveWeaponsFromBay(weaponBay))
         {
             // If processing tags, skip non-tag weapons
             if (processOnlyTags && weapon.AttackType != AttackType.TargetAcquisition)
@@ -35,10 +34,11 @@ public partial class LogicUnit
                 continue;
             }
 
+            // Use the firing solution parameter, not weaponBay.FiringSolution: when not multi-targeting, all bays fire using the firing solution of the first bay.
             var hitCalculationDamageReport = new DamageReport
             {
                 Phase = weapon.UsePhase,
-                DamagePaperDoll = GetDamagePaperDoll(target, AttackType.Normal, weaponBay.FiringSolution.Direction, weapon.SpecialFeatures.Select(w => w.Type).ToList()),
+                DamagePaperDoll = GetDamagePaperDoll(target, AttackType.Normal, firingSolution.Direction, weapon.SpecialFeatures.Select(w => w.Type).ToList()),
                 FiringUnitIds = [Unit.Id],
                 FiringUnitNames = new() { { Unit.Id, Unit.Name } },
                 TargetUnitId = target.Unit.Id,
@@ -65,11 +65,11 @@ public partial class LogicUnit
                     // Target is unharmed if no hit happened
                     if (combatAction.HitHappened)
                     {
-                        damageReport.Merge(await ResolveCombatAction(target, combatAction));
+                        damageReport.Merge(ResolveCombatAction(target, combatAction));
                     }
 
                     // Attacker may be harmed even if a hit did not occur
-                    selfDamageReportsForPhase.AddIfNotNull(await ResolveCombatActionSelf(target, combatAction));
+                    selfDamageReportsForPhase.AddIfNotNull(ResolveCombatActionSelf(target, combatAction));
                 }
 
                 // Hit calculation and combat action pre-calculations are always included
@@ -80,11 +80,6 @@ public partial class LogicUnit
             allDamageReports.AddIfNotNull(selfDamageReportsForPhase.Merge());
         }
 
-        if (!processOnlyTags)
-        {
-            allDamageReports.Add(await ResolveNonWeaponHeat());
-        }
-
         return allDamageReports;
     }
 
@@ -93,7 +88,7 @@ public partial class LogicUnit
     /// </summary>
     /// <param name="weaponBay">The bay to form the weapon list from.</param>
     /// <returns>The weapon list formed from weapons in the bay.</returns>
-    protected virtual async Task<List<(Weapon Weapon, WeaponEntry WeaponEntry)>> GetActiveWeaponsFromBay(WeaponBay weaponBay)
+    protected virtual List<(Weapon Weapon, WeaponEntry WeaponEntry)> GetActiveWeaponsFromBay(WeaponBay weaponBay)
     {
         var weapons = new List<(Weapon, WeaponEntry)>();
 

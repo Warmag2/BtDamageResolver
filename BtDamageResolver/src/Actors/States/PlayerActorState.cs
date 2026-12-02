@@ -44,7 +44,7 @@ public class PlayerActorState
     public byte[] PasswordHash { get; set; }
 
     /// <summary>
-    /// The password hash for the player.
+    /// The password salt for the player.
     /// </summary>
     public byte[] PasswordSalt { get; set; }
 
@@ -52,6 +52,11 @@ public class PlayerActorState
     /// Is the player ready to proceed to the next turn.
     /// </summary>
     public bool IsReady { get; set; }
+
+    /// <summary>
+    /// Is the player a spectator.
+    /// </summary>
+    public bool IsSpectator { get; set; }
 
     /// <summary>
     /// The ordered list of unit IDs this player possesses.

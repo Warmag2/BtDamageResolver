@@ -477,6 +477,7 @@ public partial class UnitEntry
         foreach (var weaponBay in WeaponBays.Where(w => w.Weapons.Count > 1))
         {
             var ammoNameToMatch = weaponBay.Weapons[0].Ammo;
+            var modifierToMatch = weaponBay.Weapons[0].Modifier;
 
             switch (Type)
             {
@@ -486,6 +487,11 @@ public partial class UnitEntry
                     if (weaponBay.Weapons.Exists(w => w.Ammo != ammoNameToMatch))
                     {
                         validationResult.Fail($"Unit of type {Type} has weapons with differing ammo in its bay. Offending bay: {weaponBay.Name}.");
+                    }
+
+                    if (weaponBay.Weapons.Exists(w => w.Modifier != modifierToMatch))
+                    {
+                        validationResult.Fail($"Unit of type {Type} has weapons with differing modifiers in its bay. Offending bay: {weaponBay.Name}.");
                     }
 
                     break;

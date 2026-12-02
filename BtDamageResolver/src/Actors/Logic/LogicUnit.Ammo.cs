@@ -1,5 +1,4 @@
-﻿using System.Threading.Tasks;
-using Faemiyah.BtDamageResolver.Actors.Logic.Entities;
+﻿using Faemiyah.BtDamageResolver.Actors.Logic.Entities;
 using Faemiyah.BtDamageResolver.Api.Entities;
 using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
 using Faemiyah.BtDamageResolver.Api.Enums;
@@ -47,25 +46,32 @@ public partial class LogicUnit
     /// </summary>
     /// <param name="hitCalculationDamageReport">The damage report for hit calculation.</param>
     /// <param name="combatAction">The combat action to process the ammo for.</param>
-    /// <returns>A task which finishes when ammo has been resolved.</returns>
-    protected virtual Task ResolveAmmo(DamageReport hitCalculationDamageReport, CombatAction combatAction)
+    protected void ResolveAmmo(DamageReport hitCalculationDamageReport, CombatAction combatAction)
     {
         if (!combatAction.ActionHappened)
         {
             hitCalculationDamageReport.Log(new AttackLogEntry(AttackLogEntryType.Information, Unit.Id, $"Combat action was canceled for {combatAction.Weapon.Name} and no ammo will be expended"));
-            return Task.CompletedTask;
+            return;
         }
 
         // All units may expend ammo when firing, so an unit type check is skipped
         // Bail out if ammo is not used by this weapon or the combat action was canceled
         if (!combatAction.Weapon.UsesAmmo)
         {
-            return Task.CompletedTask;
+            return;
         }
 
-        SpendAmmo(hitCalculationDamageReport, combatAction.Weapon);
+        SpendAmmoForCombatAction(hitCalculationDamageReport, combatAction);
+    }
 
-        return Task.CompletedTask;
+    /// <summary>
+    /// Spends the ammo of a combat action which happened and uses ammo.
+    /// </summary>
+    /// <param name="hitCalculationDamageReport">The damage report for hit calculation.</param>
+    /// <param name="combatAction">The combat action to spend the ammo for.</param>
+    protected virtual void SpendAmmoForCombatAction(DamageReport hitCalculationDamageReport, CombatAction combatAction)
+    {
+        SpendAmmo(hitCalculationDamageReport, combatAction.Weapon);
     }
 
     /// <summary>

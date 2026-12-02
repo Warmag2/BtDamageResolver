@@ -8,6 +8,13 @@ namespace Faemiyah.BtDamageResolver.Api.Enums;
 [Serializable]
 public enum CriticalThreatType
 {
+    /// <summary>
+    /// Critical threat induced by damage threshold being exceeded.
+    /// </summary>
     DamageThreshold,
+
+    /// <summary>
+    /// Normal critical hit.
+    /// </summary>
     Normal
 }

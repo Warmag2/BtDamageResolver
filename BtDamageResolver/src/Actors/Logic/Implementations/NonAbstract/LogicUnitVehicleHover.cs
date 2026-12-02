@@ -1,4 +1,5 @@
-﻿using Faemiyah.BtDamageResolver.Actors.Logic.ExpressionSolver;
+﻿using Faemiyah.BtDamageResolver.Actors.Extensions;
+using Faemiyah.BtDamageResolver.Actors.Logic.ExpressionSolver;
 using Faemiyah.BtDamageResolver.Api;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories.Providers;
 using Faemiyah.BtDamageResolver.Api.Entities;
@@ -35,7 +36,7 @@ public class LogicUnitVehicleHover : LogicUnitVehicleGround
     /// <inheritdoc />
     protected override int GetMotiveHitModifier()
     {
-        if (GameOptions.Rules[Rule.ImprovedVehicleSurvivability])
+        if (GameOptions.IsRuleActive(Rule.ImprovedVehicleSurvivability))
         {
             return 2;
         }

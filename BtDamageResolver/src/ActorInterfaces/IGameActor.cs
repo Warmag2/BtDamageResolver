@@ -8,17 +8,10 @@ using Orleans;
 namespace Faemiyah.BtDamageResolver.ActorInterfaces;
 
 /// <summary>
-/// Interface for the Unit actor.
+/// Interface for the Game actor.
 /// </summary>
 public interface IGameActor : IGrainWithStringKey
 {
-    /// <summary>
-    /// Ask whether a certain unit is in this game.
-    /// </summary>
-    /// <param name="unitId">The id of the unit.</param>
-    /// <returns><b>True</b> if the unit is in this game, <b>false</b> otherwise.</returns>
-    Task<bool> IsUnitInGame(Guid unitId);
-
     /// <summary>
     /// Forces a ready state for all players in the game.
     /// </summary>
@@ -62,21 +55,21 @@ public interface IGameActor : IGrainWithStringKey
     /// Request the game actor to send all damage reports which have happened in the game so far to the asking player.
     /// </summary>
     /// <param name="askingPlayerId">The asking player Id.</param>
-    /// <returns><b>True</b> if the damage reports were sent, <b>false</b> otherwise.</returns>
+    /// <returns>A task which finishes when the damage reports were sent.</returns>
     Task RequestDamageReports(string askingPlayerId);
 
     /// <summary>
     /// Request the game actor to send the game options to the asking player.
     /// </summary>
     /// <param name="askingPlayerId">The asking player Id.</param>
-    /// <returns><b>True</b> if the game options were sent, <b>false</b> otherwise.</returns>
+    /// <returns>A task which finishes when the game options were sent.</returns>
     Task RequestGameOptions(string askingPlayerId);
 
     /// <summary>
     /// Request the game actor to send the game state to the asking player.
     /// </summary>
     /// <param name="askingPlayerId">The asking player Id.</param>
-    /// <returns><b>True</b> if the game state was sent, <b>false</b> otherwise.</returns>
+    /// <returns>A task which finishes when the game state was sent.</returns>
     Task RequestGameState(string askingPlayerId);
 
     /// <summary>
@@ -91,7 +84,7 @@ public interface IGameActor : IGrainWithStringKey
     /// </summary>
     /// <param name="sendingPlayerId">The sending player Id.</param>
     /// <param name="damageInstance">The damage instance.</param>
-    /// <returns>A task which finishes when the damage instance was processed.</returns>
+    /// <returns><b>True</b> if the damage instance was processed, <b>false</b> if it was rejected.</returns>
     Task<bool> SendDamageInstance(string sendingPlayerId, DamageInstance damageInstance);
 
     /// <summary>
@@ -108,6 +101,6 @@ public interface IGameActor : IGrainWithStringKey
     /// <param name="sendingPlayerId">The sending player Id.</param>
     /// <param name="playerState">A <see cref="PlayerState"/> object containing the player state to be distributed.</param>
     /// <param name="unitIds">List of unit IDs which were actually updated in this update request.</param>
-    /// <returns>A task which finishes when the player state was processed.</returns>
+    /// <returns><b>True</b> if the player state was accepted (including no-op updates with an older timestamp), <b>false</b> if it was rejected.</returns>
     Task<bool> SendPlayerState(string sendingPlayerId, PlayerState playerState, List<Guid> unitIds);
 }

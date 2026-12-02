@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.ActorInterfaces;
+using Faemiyah.BtDamageResolver.Actors.States.Types;
+using Faemiyah.BtDamageResolver.Api.Entities;
 using Microsoft.Extensions.Logging;
 using Orleans;
 
@@ -45,5 +47,26 @@ public partial class PlayerActor
 
         _logger.LogInformation("Player {PlayerId} asking Game {GameId} to kick Player {KickedPlayerId}.", this.GetPrimaryKeyString(), _playerActorState.State.GameId, playerId);
         return await GrainFactory.GetGrain<IGameActor>(_playerActorState.State.GameId).KickPlayer(this.GetPrimaryKeyString(), playerId);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ReceivePlayerState(PlayerState playerState)
+    {
+        if (playerState.TimeStamp <= _playerActorState.State.UpdateTimeStamp)
+        {
+            _logger.LogInformation(
+                "Player {PlayerId} discarding player state from game. Timestamp {StampEvent} is not newer than existing timestamp {StampState}.",
+                this.GetPrimaryKeyString(),
+                playerState.TimeStamp,
+                _playerActorState.State.UpdateTimeStamp);
+            return false;
+        }
+
+        _logger.LogInformation("Player {PlayerId} receiving player state from game with data from {Timestamp}.", this.GetPrimaryKeyString(), playerState.TimeStamp);
+        _playerActorState.State.UpdateTimeStamp = playerState.TimeStamp;
+        _playerActorState.State.UnitEntries = new UnitList(playerState.UnitEntries);
+        await _playerActorState.WriteStateAsync();
+
+        return true;
     }
 }

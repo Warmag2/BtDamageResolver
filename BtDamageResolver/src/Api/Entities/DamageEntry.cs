@@ -131,8 +131,8 @@ public class DamageEntry
                     return "Light motive damage";
                 case CriticalDamageType.ModerateMotive:
                     return "Moderate motive damage";
-                case CriticalDamageType.LimbBlownOff:
-                    return "Limb blown off";
+                case CriticalDamageType.BlownOff:
+                    return "Blown off";
                 default:
                     switch (ThreatType)
                     {

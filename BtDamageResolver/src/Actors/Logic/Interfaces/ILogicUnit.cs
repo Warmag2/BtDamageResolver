@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Actors.Logic.Entities;
 using Faemiyah.BtDamageResolver.Api.Entities;
 using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
@@ -188,7 +187,7 @@ public interface ILogicUnit
     /// <param name="combatAction">The combat action to transform.</param>
     /// <param name="damage">The amount of damage before transformation.</param>
     /// <returns>The transformed damage.</returns>
-    Task<int> TransformDamageBasedOnUnitType(DamageReport damageReport, Guid damageOwnerId, CombatAction combatAction, int damage);
+    int TransformDamageBasedOnUnitType(DamageReport damageReport, Guid damageOwnerId, CombatAction combatAction, int damage);
 
     /// <summary>
     /// Apply given damage packets to this unit logic.
@@ -197,9 +196,9 @@ public interface ILogicUnit
     /// <param name="damageOwnerId">The ID of the creator of the damage packets.</param>
     /// <param name="damagePackets">The damage packets.</param>
     /// <param name="firingSolution">The firing solution.</param>
-    /// <param name="marginOfSuccess">The margin of success of the action which generated the damage.</param>
+    /// <param name="marginOfSuccess">The margin of success of the attack which generated the damage, or null if the damage did not come from an attack.</param>
     /// <returns>Nothing.</returns>
-    Task ApplyDamagePackets(DamageReport damageReport, Guid damageOwnerId, List<DamagePacket> damagePackets, FiringSolution firingSolution, int marginOfSuccess);
+    void ApplyDamagePackets(DamageReport damageReport, Guid damageOwnerId, List<DamagePacket> damagePackets, FiringSolution firingSolution, int? marginOfSuccess);
 
     /// <summary>
     /// Resolves combat for this unit logic and a specific weapon bay.
@@ -211,7 +210,7 @@ public interface ILogicUnit
     /// <param name="processOnlyTags">Only process weapons with tagging features.</param>
     /// <param name="weaponBay">The weapon bay.</param>
     /// <returns>A set of damage reports caused by this unit attacking.</returns>
-    Task<List<DamageReport>> ResolveCombatForBay(ILogicUnit target, Arc primaryTargetArc, FiringSolution firingSolution, bool isPrimaryTarget, bool processOnlyTags, WeaponBay weaponBay);
+    List<DamageReport> ResolveCombatForBay(ILogicUnit target, Arc primaryTargetArc, FiringSolution firingSolution, bool isPrimaryTarget, bool processOnlyTags, WeaponBay weaponBay);
 
     /// <summary>
     /// Resolve the given damage instance.
@@ -220,7 +219,7 @@ public interface ILogicUnit
     /// <param name="phase">The phase this damage instance occurs in.</param>
     /// <param name="selfDamage">Should the damage be marked as being done by the unit itself. If not, the instigator is left empty.</param>
     /// <returns>The damage report caused by this damage instance.</returns>
-    Task<DamageReport> ResolveDamageInstance(DamageInstance damageInstance, Phase phase, bool selfDamage);
+    DamageReport ResolveDamageInstance(DamageInstance damageInstance, Phase phase, bool selfDamage);
 
     /// <summary>
     /// Resolves a hit modifier and logs events related to the calculation in the given damage report.
@@ -251,5 +250,5 @@ public interface ILogicUnit
     /// Calculates all heat build-up not related to weapon fire.
     /// </summary>
     /// <returns>A damage report with non-weapon heat information.</returns>
-    Task<DamageReport> ResolveNonWeaponHeat();
+    DamageReport ResolveNonWeaponHeat();
 }

@@ -7,10 +7,12 @@
     <Copyright>Faemiyah 2020-2026</Copyright>
     <RepositoryUrl>https://github.com/Warmag2/BtDamageResolver</RepositoryUrl>
     <PackageProjectUrl>https://github.com/Warmag2/BtDamageResolver</PackageProjectUrl>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.35.0.4138" PrivateAssets="all" />
+    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.37.0.15768" PrivateAssets="all" />
   </ItemGroup>
 
 </Project>

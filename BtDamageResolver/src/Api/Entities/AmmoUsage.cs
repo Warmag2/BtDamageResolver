@@ -3,12 +3,15 @@ using Faemiyah.BtDamageResolver.Api.Extensions;
 
 namespace Faemiyah.BtDamageResolver.Api.Entities;
 
+/// <summary>
+/// A class representing the usage of ammunition for a game action.
+/// </summary>
 public class AmmoUsage
 {
     /// <summary>
     /// The ammo used.
     /// </summary>
-    public Dictionary<string, int> AmmoDict { get; set; } = new();
+    public Dictionary<string, int> AmmoDict { get; set; } = [];
 
     /// <summary>
     /// Combine two <see cref="AmmoUsage"/>  instances.

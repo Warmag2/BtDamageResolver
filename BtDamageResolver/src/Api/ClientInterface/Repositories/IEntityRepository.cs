@@ -16,7 +16,7 @@ public interface IEntityRepository<TEntity, TKey>
     where TKey : IComparable
 {
     /// <summary>
-    /// Adds a <see cref="TEntity"/> into the repository.
+    /// Adds a <typeparamref name="TEntity"/> into the repository.
     /// </summary>
     /// <param name="entity">The entity to add to the repository.</param>
     /// <exception cref="DataAccessException"> with the error code AlreadyExists if the entity already exists.</exception>
@@ -25,7 +25,7 @@ public interface IEntityRepository<TEntity, TKey>
     Task AddAsync(TEntity entity);
 
     /// <summary>
-    /// Adds a <see cref="TEntity"/> into the repository or updates it to match the given entity, if already present.
+    /// Adds a <typeparamref name="TEntity"/> into the repository or updates it to match the given entity, if already present.
     /// </summary>
     /// <param name="entity">The entity to add to the repository or to update with new values.</param>
     /// <exception cref="DataAccessException"> with the error code OperationFailure if there is a problem with the repository.</exception>
@@ -33,7 +33,7 @@ public interface IEntityRepository<TEntity, TKey>
     Task AddOrUpdateAsync(TEntity entity);
 
     /// <summary>
-    /// Deletes a <see cref="TEntity"/> with a given key from the repository.
+    /// Deletes a <typeparamref name="TEntity"/> with a given key from the repository.
     /// </summary>
     /// <param name="key">The key of the entity to delete.</param>
     /// <remarks>If the entity does not exist, this is simply accepted.</remarks>
@@ -42,7 +42,7 @@ public interface IEntityRepository<TEntity, TKey>
     Task<bool> DeleteAsync(TKey key);
 
     /// <summary>
-    /// Gets a <see cref="TEntity"/> with the given key from the repository.
+    /// Gets a <typeparamref name="TEntity"/> with the given key from the repository.
     /// </summary>
     /// <param name="key">The key of the entity to get.</param>
     /// <returns>The entity, or null, if none could be found.</returns>
@@ -52,19 +52,19 @@ public interface IEntityRepository<TEntity, TKey>
     /// <summary>
     /// Get all entities from the repository.
     /// </summary>
-    /// <returns>A list of <see cref="TEntity"/> containing all entities from the database, or an empty list, if none could be found.</returns>
+    /// <returns>A list of <typeparamref name="TEntity"/> containing all entities from the database, or an empty list, if none could be found.</returns>
     /// <exception cref="DataAccessException"> with the error code OperationFailure if there is a problem with the repository.</exception>
     IReadOnlyCollection<TEntity> GetAll();
 
     /// <summary>
     /// Get keys for all entities from the repository.
     /// </summary>
-    /// <returns>A list of <see cref="TKey"/> containing all keys from the database, or an empty list, if none could be found.</returns>
+    /// <returns>A list of <typeparamref name="TKey"/> containing all keys from the database, or an empty list, if none could be found.</returns>
     /// <exception cref="DataAccessException"> with the error code OperationFailure if there is a problem with the repository.</exception>
     IReadOnlyCollection<TKey> GetAllKeys();
 
     /// <summary>
-    /// Updates a <see cref="TEntity"/> in the repository.
+    /// Updates a <typeparamref name="TEntity"/> in the repository.
     /// </summary>
     /// <param name="entity">The entity to update.</param>
     /// <exception cref="DataAccessException"> with the error code NotFound if the entity does not exist.</exception>

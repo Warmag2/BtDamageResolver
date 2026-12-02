@@ -111,7 +111,7 @@ public partial class PlayerActor
         {
             if (gameId != _playerActorState.State.GameId)
             {
-                _logger.LogWarning("Player {PlayerId} trying to connect to a game {OldGameId} while being connected to game {NewGameId}. Disconnecting first.", this.GetPrimaryKeyString(), _playerActorState.State.GameId, gameId);
+                _logger.LogWarning("Player {PlayerId} trying to connect to game {NewGameId} while being connected to game {OldGameId}. Disconnecting first.", this.GetPrimaryKeyString(), gameId, _playerActorState.State.GameId);
                 if (!await LeaveGame(authenticationToken))
                 {
                     _logger.LogError("Player {PlayerId} failed to disconnect from {OldGameId}. Cannot join another game.", this.GetPrimaryKeyString(), _playerActorState.State.GameId);
@@ -119,16 +119,24 @@ public partial class PlayerActor
                     return false;
                 }
             }
-
-            _logger.LogInformation("Player {PlayerId} trying to connect to a game {OldGameId} while already connected to it. Falling back to resending join request.", this.GetPrimaryKeyString(), _playerActorState.State.GameId);
+            else
+            {
+                _logger.LogInformation("Player {PlayerId} trying to connect to a game {GameId} while already connected to it. Falling back to resending join request.", this.GetPrimaryKeyString(), gameId);
+            }
         }
 
         return await JoinGameInternal(gameId, password);
     }
 
     /// <inheritdoc />
-    public async Task<bool> LeaveGame()
+    public async Task<bool> LeaveGame(string gameId)
     {
+        if (gameId != _playerActorState.State.GameId)
+        {
+            _logger.LogInformation("Player {PlayerId} was asked to leave game {GameId}, but is no longer in it.", this.GetPrimaryKeyString(), gameId);
+            return true;
+        }
+
         return await LeaveGameInternal();
     }
 
@@ -177,7 +185,7 @@ public partial class PlayerActor
             await _playerActorState.WriteStateAsync();
 
             // When we connect to a game, the game is not guaranteed to have our state. Send it and mark all units as updated.
-            await gameActor.SendPlayerState(this.GetPrimaryKeyString(), await GetPlayerState(), _playerActorState.State.UnitEntries.UnitIds);
+            await gameActor.SendPlayerState(this.GetPrimaryKeyString(), GetPlayerState(), _playerActorState.State.UnitEntries.UnitIds);
 
             // Fetch game data on join
             await gameActor.RequestGameOptions(this.GetPrimaryKeyString());

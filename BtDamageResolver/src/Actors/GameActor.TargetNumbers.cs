@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Api.Entities;
 using Microsoft.Extensions.Logging;
 using Orleans;
@@ -37,23 +36,23 @@ public partial class GameActor
     /// </summary>
     /// <param name="unitIds">The unit ids whose target numbers to calculate.</param>
     /// <returns>A list of target number update events corresponding for the new target numbers.</returns>
-    private async Task<List<TargetNumberUpdate>> UpdateTargetNumbers(IEnumerable<Guid> unitIds)
+    private List<TargetNumberUpdate> UpdateTargetNumbers(IEnumerable<Guid> unitIds)
     {
         var targetNumberUpdates = new List<TargetNumberUpdate>();
 
         foreach (var unitId in unitIds)
         {
-            _logger.LogInformation("GameActor {GameId} is calculating updated target numbers for unit {UnitId}.", this.GetPrimaryKeyString(), unitId);
+            _logger.LogDebug("GameActor {GameId} is calculating updated target numbers for unit {UnitId}.", this.GetPrimaryKeyString(), unitId);
 
             var unit = GetUnit(unitId);
 
-            targetNumberUpdates.Add(await ProcessUnitTargetNumbers(unit));
+            targetNumberUpdates.Add(ProcessUnitTargetNumbers(unit));
         }
 
         return targetNumberUpdates;
     }
 
-    private async Task<List<TargetNumberUpdate>> ProcessTargetNumberUpdatesForUnits(List<Guid> unitIds = null)
+    private List<TargetNumberUpdate> ProcessTargetNumberUpdatesForUnits(List<Guid> unitIds = null)
     {
         var targetNumberUpdates = new List<TargetNumberUpdate>();
         var unitIdsToUpdate = new List<Guid>();
@@ -68,11 +67,11 @@ public partial class GameActor
                 unitIdsToUpdate.AddRange(GetAllUnitsWhichTargetUnit(unitId));
             }
 
-            targetNumberUpdates.AddRange(await UpdateTargetNumbers(unitIdsToUpdate.Distinct()));
+            targetNumberUpdates.AddRange(UpdateTargetNumbers(unitIdsToUpdate.Distinct()));
         }
         else
         {
-            targetNumberUpdates.AddRange(await UpdateTargetNumbers(_gameActorState.State.PlayerStates.Values.SelectMany(p => p.UnitEntries.Select(u => u.Id)).ToList()));
+            targetNumberUpdates.AddRange(UpdateTargetNumbers(_gameActorState.State.PlayerStates.Values.SelectMany(p => p.UnitEntries.Select(u => u.Id)).ToList()));
         }
 
         return targetNumberUpdates;

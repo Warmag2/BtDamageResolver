@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Faemiyah.BtDamageResolver.Actors.States.Types;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Events;
 using Faemiyah.BtDamageResolver.Api.Constants;
 using Faemiyah.BtDamageResolver.Api.Entities;
@@ -34,8 +33,7 @@ public partial class PlayerActor
     /// <remarks>
     /// Does not persist the state by itself. Callers that rely on the pruning being durable must write the state.
     /// </remarks>
-    /// <returns><b>True</b> if any tokens were removed, <b>false</b> otherwise.</returns>
-    private bool PruneExpiredAuthenticationTokens()
+    private void PruneExpiredAuthenticationTokens()
     {
         var now = DateTime.UtcNow;
         var expiredClientIds = _playerActorState.State.AuthenticationTokens
@@ -47,8 +45,6 @@ public partial class PlayerActor
         {
             _playerActorState.State.AuthenticationTokens.Remove(clientId);
         }
-
-        return expiredClientIds.Count != 0;
     }
 
     /// <summary>
@@ -95,17 +91,18 @@ public partial class PlayerActor
     /// from same-grain code that mutates the result.
     /// </remarks>
     /// <returns>The <see cref="PlayerState"/> object containing the properties of this unit actor.</returns>
-    private Task<PlayerState> GetPlayerState()
+    private PlayerState GetPlayerState()
     {
         var playerState = new PlayerState
         {
             IsReady = _playerActorState.State.IsReady,
+            IsSpectator = _playerActorState.State.IsSpectator,
             PlayerId = this.GetPrimaryKeyString(),
             TimeStamp = _playerActorState.State.UpdateTimeStamp,
             UnitEntries = _playerActorState.State.UnitEntries.ToList()
         };
 
-        return Task.FromResult(playerState);
+        return playerState;
     }
 
     private bool IsConnectedToGame()
@@ -120,7 +117,7 @@ public partial class PlayerActor
             new GameState
             {
                 GameId = _playerActorState.State.GameId,
-                Players = new SortedDictionary<string, PlayerState> { { this.GetPrimaryKeyString(), await GetPlayerState() } },
+                Players = new SortedDictionary<string, PlayerState> { { this.GetPrimaryKeyString(), GetPlayerState() } },
                 TimeStamp = _playerActorState.State.UpdateTimeStamp
             });
     }

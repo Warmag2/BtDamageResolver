@@ -1,10 +1,9 @@
-﻿namespace Faemiyah.BtDamageResolver.Client.BlazorServer.Enums
+﻿namespace Faemiyah.BtDamageResolver.Client.BlazorServer.Enums;
+
+public enum TimeUnit
 {
-    public enum TimeUnit
-    {
-        Second,
-        Minute,
-        Hour,
-        Day
-    }
+    Second,
+    Minute,
+    Hour,
+    Day
 }

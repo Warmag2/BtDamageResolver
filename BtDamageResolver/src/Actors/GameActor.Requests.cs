@@ -40,7 +40,7 @@ public partial class GameActor
         {
             var playerUnits = state.UnitEntries.Select(u => u.Id).ToList();
 
-            var targetNumbersForPlayer = await ProcessTargetNumberUpdatesForUnits(playerUnits);
+            var targetNumbersForPlayer = ProcessTargetNumberUpdatesForUnits(playerUnits);
 
             await DistributeTargetNumberUpdatesToPlayer(askingPlayerId, targetNumbersForPlayer);
         }
