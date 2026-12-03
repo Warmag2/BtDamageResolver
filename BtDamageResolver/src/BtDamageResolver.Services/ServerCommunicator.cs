@@ -22,8 +22,6 @@ namespace Faemiyah.BtDamageResolver.Services;
 /// </summary>
 public class ServerCommunicator : RedisServerCommunicator
 {
-    private readonly ILogger<ServerCommunicator> _logger;
-    private readonly DataHelper _dataHelper;
     private readonly IGrainFactory _grainFactory;
 
     /// <summary>
@@ -36,22 +34,20 @@ public class ServerCommunicator : RedisServerCommunicator
     /// <param name="grainFactory">The grain factory.</param>
     public ServerCommunicator(ILogger<ServerCommunicator> logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, IConnectionMultiplexer connectionMultiplexer, DataHelper dataHelper, IGrainFactory grainFactory) : base(logger, jsonSerializerOptions, connectionMultiplexer, dataHelper)
     {
-        _logger = logger;
-        _dataHelper = dataHelper;
         _grainFactory = grainFactory;
     }
 
     /// <inheritdoc />
-    public override async Task<bool> HandleConnectRequest(byte[] connectRequest, Guid correlationId)
+    public override async Task HandleConnectRequest(byte[] connectRequest, Guid correlationId)
     {
-        var unpackedConnectRequest = _dataHelper.Unpack<ConnectRequest>(connectRequest);
+        var unpackedConnectRequest = DataHelper.Unpack<ConnectRequest>(connectRequest);
         var (connectResult, connectValidationResult) = ValidateCredentials(unpackedConnectRequest.Credentials);
 
         if (!connectResult)
         {
             SendErrorMessage(unpackedConnectRequest.PlayerName, $"Errors: {string.Join(", ", connectValidationResult.Where(v => v.ErrorMessage != null).Select(v => v.ErrorMessage))}");
 
-            return false;
+            return;
         }
 
         if (unpackedConnectRequest.Credentials.AuthenticationToken.HasValue)
@@ -76,204 +72,178 @@ public class ServerCommunicator : RedisServerCommunicator
                 SendErrorMessage(unpackedConnectRequest.Credentials.Name, string.Empty);
             }
         }
-
-        return true;
     }
 
     /// <inheritdoc />
-    public override async Task<bool> HandleDisconnectRequest(byte[] disconnectRequest, Guid correlationId)
+    public override async Task HandleDisconnectRequest(byte[] disconnectRequest, Guid correlationId)
     {
-        var unpackedDisconnectRequest = _dataHelper.Unpack<DisconnectRequest>(disconnectRequest);
+        var unpackedDisconnectRequest = DataHelper.Unpack<DisconnectRequest>(disconnectRequest);
 
         if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedDisconnectRequest.PlayerName).Disconnect(unpackedDisconnectRequest.AuthenticationToken))
         {
             LogError(unpackedDisconnectRequest);
         }
-
-        return true;
     }
 
     /// <inheritdoc />
-    public override async Task<bool> HandleGetDamageReportsRequest(byte[] getDamageReportsRequest, Guid correlationId)
+    public override async Task HandleGetDamageReportsRequest(byte[] getDamageReportsRequest, Guid correlationId)
     {
-        var unpackedGetDamageReportsRequest = _dataHelper.Unpack<GetDamageReportsRequest>(getDamageReportsRequest);
+        var unpackedGetDamageReportsRequest = DataHelper.Unpack<GetDamageReportsRequest>(getDamageReportsRequest);
 
         if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedGetDamageReportsRequest.PlayerName).RequestDamageReports(unpackedGetDamageReportsRequest.AuthenticationToken))
         {
             LogError(unpackedGetDamageReportsRequest);
         }
-
-        return true;
     }
 
     /// <inheritdoc />
-    public override async Task<bool> HandleGetGameOptionsRequest(byte[] getGameOptionsRequest, Guid correlationId)
+    public override async Task HandleGetGameOptionsRequest(byte[] getGameOptionsRequest, Guid correlationId)
     {
-        var unpackedGetGameOptionsRequest = _dataHelper.Unpack<GetGameOptionsRequest>(getGameOptionsRequest);
+        var unpackedGetGameOptionsRequest = DataHelper.Unpack<GetGameOptionsRequest>(getGameOptionsRequest);
 
         if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedGetGameOptionsRequest.PlayerName).RequestGameOptions(unpackedGetGameOptionsRequest.AuthenticationToken))
         {
             LogError(unpackedGetGameOptionsRequest);
         }
-
-        return true;
     }
 
     /// <inheritdoc />
-    public override async Task<bool> HandleGetGameStateRequest(byte[] getGameStateRequest, Guid correlationId)
+    public override async Task HandleGetGameStateRequest(byte[] getGameStateRequest, Guid correlationId)
     {
-        var unpackedGetGameStateRequest = _dataHelper.Unpack<GetGameStateRequest>(getGameStateRequest);
+        var unpackedGetGameStateRequest = DataHelper.Unpack<GetGameStateRequest>(getGameStateRequest);
 
         if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedGetGameStateRequest.PlayerName).RequestGameState(unpackedGetGameStateRequest.AuthenticationToken))
         {
             LogError(unpackedGetGameStateRequest);
         }
-
-        return true;
     }
 
     /// <inheritdoc />
-    public override async Task<bool> HandleGetPlayerOptionsRequest(byte[] getPlayerOptionsRequest, Guid correlationId)
+    public override async Task HandleGetPlayerOptionsRequest(byte[] getPlayerOptionsRequest, Guid correlationId)
     {
-        var unpackedGetPlayerOptionsRequest = _dataHelper.Unpack<GetPlayerOptionsRequest>(getPlayerOptionsRequest);
+        var unpackedGetPlayerOptionsRequest = DataHelper.Unpack<GetPlayerOptionsRequest>(getPlayerOptionsRequest);
 
         if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedGetPlayerOptionsRequest.PlayerName).RequestPlayerOptions(unpackedGetPlayerOptionsRequest.AuthenticationToken))
         {
             LogError(unpackedGetPlayerOptionsRequest);
         }
-
-        return true;
     }
 
     /// <inheritdoc />
-    public override async Task<bool> HandleForceReadyRequest(byte[] forceReadyRequest, Guid correlationId)
+    public override async Task HandleForceReadyRequest(byte[] forceReadyRequest, Guid correlationId)
     {
-        var unpackedForceReadyRequest = _dataHelper.Unpack<ForceReadyRequest>(forceReadyRequest);
+        var unpackedForceReadyRequest = DataHelper.Unpack<ForceReadyRequest>(forceReadyRequest);
 
         if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedForceReadyRequest.PlayerName).ForceReady(unpackedForceReadyRequest.AuthenticationToken))
         {
             LogError(unpackedForceReadyRequest);
         }
-
-        return true;
     }
 
     /// <inheritdoc />
-    public override async Task<bool> HandleJoinGameRequest(byte[] joinGameRequest, Guid correlationId)
+    public override async Task HandleJoinGameRequest(byte[] joinGameRequest, Guid correlationId)
     {
-        var unpackedJoinGameRequest = _dataHelper.Unpack<JoinGameRequest>(joinGameRequest);
+        var unpackedJoinGameRequest = DataHelper.Unpack<JoinGameRequest>(joinGameRequest);
         var (joinGameRequestResult, joinGameRequestValidationResult) = ValidateCredentials(unpackedJoinGameRequest.Credentials);
 
         if (!joinGameRequestResult)
         {
             SendErrorMessage(unpackedJoinGameRequest.PlayerName, $"Errors: {string.Join(", ", joinGameRequestValidationResult.Where(v => v.ErrorMessage != null).Select(v => v.ErrorMessage))}");
 
-            return false;
+            return;
         }
 
         if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedJoinGameRequest.PlayerName).JoinGame(unpackedJoinGameRequest.AuthenticationToken, unpackedJoinGameRequest.Credentials.Name, unpackedJoinGameRequest.Credentials.Password))
         {
             LogError(unpackedJoinGameRequest);
         }
-
-        return true;
     }
 
     /// <inheritdoc />
-    public override async Task<bool> HandleKickPlayerRequest(byte[] kickPlayerRequest, Guid correlationId)
+    public override async Task HandleKickPlayerRequest(byte[] kickPlayerRequest, Guid correlationId)
     {
-        var unpackedKickPlayerRequest = _dataHelper.Unpack<KickPlayerRequest>(kickPlayerRequest);
+        var unpackedKickPlayerRequest = DataHelper.Unpack<KickPlayerRequest>(kickPlayerRequest);
 
         if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedKickPlayerRequest.PlayerName).KickPlayer(unpackedKickPlayerRequest.AuthenticationToken, unpackedKickPlayerRequest.PlayerToKickName))
         {
             LogError(unpackedKickPlayerRequest);
         }
-
-        return true;
     }
 
     /// <inheritdoc />
-    public override async Task<bool> HandleLeaveGameRequest(byte[] leaveGameRequest, Guid correlationId)
+    public override async Task HandleLeaveGameRequest(byte[] leaveGameRequest, Guid correlationId)
     {
-        var unpackedLeaveGameRequest = _dataHelper.Unpack<LeaveGameRequest>(leaveGameRequest);
+        var unpackedLeaveGameRequest = DataHelper.Unpack<LeaveGameRequest>(leaveGameRequest);
 
         if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedLeaveGameRequest.PlayerName).LeaveGame(unpackedLeaveGameRequest.AuthenticationToken))
         {
             LogError(unpackedLeaveGameRequest);
         }
-
-        return true;
     }
 
     /// <inheritdoc />
-    public override async Task<bool> HandleMoveUnitRequest(byte[] moveUnitRequest, Guid correlationId)
+    public override async Task HandleMoveUnitRequest(byte[] moveUnitRequest, Guid correlationId)
     {
-        var unpackedMoveUnitRequest = _dataHelper.Unpack<MoveUnitRequest>(moveUnitRequest);
+        var unpackedMoveUnitRequest = DataHelper.Unpack<MoveUnitRequest>(moveUnitRequest);
 
         var gameName = await _grainFactory.GetGrain<IPlayerActor>(unpackedMoveUnitRequest.PlayerName).GetGameId(unpackedMoveUnitRequest.AuthenticationToken);
 
         // Early bail if the player is not in a game or the authentication failed
         if (string.IsNullOrWhiteSpace(gameName))
         {
-            return false;
+            LogError(unpackedMoveUnitRequest);
+
+            return;
         }
 
         if (!await _grainFactory.GetGrain<IGameActor>(gameName).MoveUnit(unpackedMoveUnitRequest.PlayerName, unpackedMoveUnitRequest.UnitId, unpackedMoveUnitRequest.ReceivingPlayer))
         {
             LogError(unpackedMoveUnitRequest);
         }
-
-        return true;
     }
 
     /// <inheritdoc />
-    public override async Task<bool> HandleSendDamageRequest(byte[] sendDamageInstanceRequest, Guid correlationId)
+    public override async Task HandleSendDamageRequest(byte[] sendDamageInstanceRequest, Guid correlationId)
     {
-        var unpackedSendDamageInstanceRequest = _dataHelper.Unpack<SendDamageInstanceRequest>(sendDamageInstanceRequest);
+        var unpackedSendDamageInstanceRequest = DataHelper.Unpack<SendDamageInstanceRequest>(sendDamageInstanceRequest);
 
         if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedSendDamageInstanceRequest.PlayerName).SendDamageInstance(unpackedSendDamageInstanceRequest.AuthenticationToken, unpackedSendDamageInstanceRequest.DamageInstance))
         {
             LogError(unpackedSendDamageInstanceRequest);
         }
-
-        return true;
     }
 
     /// <inheritdoc />
-    public override async Task<bool> HandleSendGameOptionsRequest(byte[] sendGameOptionsRequest, Guid correlationId)
+    public override async Task HandleSendGameOptionsRequest(byte[] sendGameOptionsRequest, Guid correlationId)
     {
-        var unpackedSendGameOptionsRequest = _dataHelper.Unpack<SendGameOptionsRequest>(sendGameOptionsRequest);
+        var unpackedSendGameOptionsRequest = DataHelper.Unpack<SendGameOptionsRequest>(sendGameOptionsRequest);
 
         if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedSendGameOptionsRequest.PlayerName).SendGameOptions(unpackedSendGameOptionsRequest.AuthenticationToken, unpackedSendGameOptionsRequest.GameOptions))
         {
             LogError(unpackedSendGameOptionsRequest);
         }
-
-        return true;
     }
 
     /// <inheritdoc />
-    public override async Task<bool> HandleSendPlayerOptionsRequest(byte[] sendPlayerOptionsRequest, Guid correlationId)
+    public override async Task HandleSendPlayerOptionsRequest(byte[] sendPlayerOptionsRequest, Guid correlationId)
     {
-        var unpackedSendPlayerOptionsRequest = _dataHelper.Unpack<SendPlayerOptionsRequest>(sendPlayerOptionsRequest);
+        var unpackedSendPlayerOptionsRequest = DataHelper.Unpack<SendPlayerOptionsRequest>(sendPlayerOptionsRequest);
 
         if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedSendPlayerOptionsRequest.PlayerName).SendPlayerOptions(unpackedSendPlayerOptionsRequest.AuthenticationToken, unpackedSendPlayerOptionsRequest.PlayerOptions))
         {
             LogError(unpackedSendPlayerOptionsRequest);
         }
-
-        return true;
     }
 
     /// <inheritdoc />
-    public override async Task<bool> HandleSendPlayerStateRequest(byte[] sendPlayerStateRequest, Guid correlationId)
+    public override async Task HandleSendPlayerStateRequest(byte[] sendPlayerStateRequest, Guid correlationId)
     {
-        var unpackedSendPlayerStateRequest = _dataHelper.Unpack<SendPlayerStateRequest>(sendPlayerStateRequest);
+        var unpackedSendPlayerStateRequest = DataHelper.Unpack<SendPlayerStateRequest>(sendPlayerStateRequest);
 
         if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedSendPlayerStateRequest.PlayerName).SendPlayerState(unpackedSendPlayerStateRequest.AuthenticationToken, unpackedSendPlayerStateRequest.PlayerState))
         {
             // Do not use regular LogWarning here - SendPlayerState has internal error handling and sends its own sensible error messages to the player
-            _logger.LogError("Failed to handle a message of type {Type} for player {PlayerId}", unpackedSendPlayerStateRequest.GetType(), unpackedSendPlayerStateRequest.PlayerName);
+            Logger.LogError("Failed to handle a message of type {Type} for player {PlayerId}", unpackedSendPlayerStateRequest.GetType().Name, unpackedSendPlayerStateRequest.PlayerName);
         }
         else
         {
@@ -281,8 +251,6 @@ public class ServerCommunicator : RedisServerCommunicator
             // This is the only error message the player should ever see if the game is working properly, so I won't bother to worry about this discrepancy too much.
             SendErrorMessage(unpackedSendPlayerStateRequest.PlayerName, string.Empty);
         }
-
-        return true;
     }
 
     private static (bool Success, List<ValidationResult> ValidationResults) ValidateCredentials(Credentials credentials)
@@ -301,7 +269,8 @@ public class ServerCommunicator : RedisServerCommunicator
 
     private void LogError(RequestBase request)
     {
-        _logger.LogError("Failed to handle a message of type {Type} for player {PlayerId}", request.GetType(), request.PlayerName);
-        SendErrorMessage(request.PlayerName, $"Failed to handle a {request.GetType()} for player {request.PlayerName}.");
+        var requestType = request.GetType().Name;
+        Logger.LogError("Failed to handle a message of type {Type} for player {PlayerId}", requestType, request.PlayerName);
+        SendErrorMessage(request.PlayerName, $"Failed to handle a {requestType} for player {request.PlayerName}.");
     }
 }

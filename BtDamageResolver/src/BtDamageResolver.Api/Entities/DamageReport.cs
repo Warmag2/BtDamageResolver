@@ -18,6 +18,8 @@ public class DamageReport
         Id = Guid.NewGuid();
         ConsumablesAttackers = [];
         ConsumablesDefender = new();
+        FiringUnitIds = [];
+        FiringUnitNames = [];
         AttackLog = new();
         TimeStamp = DateTime.UtcNow;
     }

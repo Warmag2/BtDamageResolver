@@ -11,11 +11,11 @@ namespace Faemiyah.BtDamageResolver.Api.Extensions;
 public static class CollectionExtensions
 {
     /// <summary>
-    /// Make a deep copy of a <see cref="HashSet{TType}"/> object.
+    /// Make a shallow copy of a <see cref="HashSet{TType}"/> object.
     /// </summary>
     /// <typeparam name="TType">The type of the item in the <see cref="HashSet{TType}"/>.</typeparam>
     /// <param name="input">The <see cref="HashSet{TType}"/> to make a copy of.</param>
-    /// <returns>A deep copy of the input <see cref="HashSet{TType}"/>.</returns>
+    /// <returns>A new <see cref="HashSet{TType}"/> containing the same items, or an empty set if the input is null.</returns>
     public static HashSet<TType> Copy<TType>(this HashSet<TType> input)
     {
         if (input == null)
@@ -23,23 +23,16 @@ public static class CollectionExtensions
             return [];
         }
 
-        var returnValue = new HashSet<TType>();
-
-        foreach (var item in input)
-        {
-            returnValue.Add(item);
-        }
-
-        return returnValue;
+        return new HashSet<TType>(input);
     }
 
     /// <summary>
-    /// Make a deep copy of a dictionary object.
+    /// Make a shallow copy of a dictionary object.
     /// </summary>
     /// <typeparam name="TKey">The type of the key in the <see cref="Dictionary{TKey, TValue}"/>.</typeparam>
     /// <typeparam name="TValue">The type of the item in the <see cref="Dictionary{TKey, TValue}"/>.</typeparam>
     /// <param name="input">The <see cref="Dictionary{TKey, TValue}"/> to make a copy of.</param>
-    /// <returns>A deep copy of the input <see cref="Dictionary{TKey, TValue}"/>.</returns>
+    /// <returns>A new <see cref="Dictionary{TKey, TValue}"/> containing the same keys and values, or an empty dictionary if the input is null.</returns>
     public static Dictionary<TKey, TValue> Copy<TKey, TValue>(this Dictionary<TKey, TValue> input)
     {
         if (input == null)
@@ -90,7 +83,7 @@ public static class CollectionExtensions
     /// <typeparam name="TItem">The type of the item in the <see cref="List{TItem}"/>.</typeparam>
     /// <param name="input">The base <see cref="List{TItem}"/>.</param>
     /// <param name="other">The <see cref="List{TItem}"/> to compare to.</param>
-    /// <returns><b>True</b> if list contents are identical, <b>false</b> otherwise.</returns>
+    /// <returns><b>True</b> if list contents are identical regardless of order, <b>false</b> otherwise.</returns>
     public static bool DeepEquals<TItem>(this List<TItem> input, List<TItem> other)
         where TItem : IEquatable<TItem>
     {
@@ -99,7 +92,9 @@ public static class CollectionExtensions
            return false;
         }
 
-        return input.TrueForAll(s => other.Exists(f => s.Equals(f)));
+        var unmatched = new List<TItem>(other);
+
+        return input.TrueForAll(unmatched.Remove);
     }
 
     /// <summary>

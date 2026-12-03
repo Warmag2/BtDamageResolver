@@ -1,5 +1,6 @@
 ﻿@inherits BaseFaemiyahComponent
 @using Faemiyah.BtDamageResolver.Api.Entities
+@using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities
 @using Faemiyah.BtDamageResolver.Client.Communication
 @using Faemiyah.BtDamageResolver.Client.Logic
 @inject ResolverCommunicator _resolverCommunicator
@@ -107,7 +108,17 @@
     {
         if (!_userStateController.IsConnectedToGame)
         {
-            var games = _commonData.GetGameEntries();
+            IReadOnlyCollection<GameEntry> games;
+
+            try
+            {
+                games = _commonData.GetGameEntries();
+            }
+            catch (DataAccessException ex)
+            {
+                _ = _resolverCommunicator.SendErrorMessage($"Could not fetch the game list. Reason: {ex.Message}");
+                return;
+            }
 
             _userStateController.GameEntries = games.ToDictionary(s => s.GetName(), s => s);
 

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 using Faemiyah.BtDamageResolver.Api.Enums;
 
 namespace Faemiyah.BtDamageResolver.Api.Entities;
@@ -94,11 +95,13 @@ public class DamageEntry
     /// <summary>
     /// Is this damage entry a critical damage entry?
     /// </summary>
+    [JsonIgnore]
     public bool IsCritical => CriticalType != CriticalDamageType.None;
 
     /// <summary>
     /// Is this damage entry a special damage entry?
     /// </summary>
+    [JsonIgnore]
     public bool IsSpecial => SpecialType != SpecialDamageType.None;
 
     /// <summary>

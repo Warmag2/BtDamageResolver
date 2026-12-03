@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 namespace Faemiyah.BtDamageResolver.Api.ClientInterface.Compression;
 
 /// <summary>
-/// Static easy-to-use compression helping methods for compressing complex types through JSON serialization.
+/// Easy-to-use compression helping methods for compressing complex types through JSON serialization.
 /// </summary>
 public class DataHelper
 {

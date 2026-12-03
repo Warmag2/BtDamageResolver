@@ -52,49 +52,49 @@ public abstract class RedisServerCommunicator : RedisCommunicator, IServerCommun
     }
 
     /// <inheritdoc />
-    public abstract Task<bool> HandleConnectRequest(byte[] connectRequest, Guid correlationId);
+    public abstract Task HandleConnectRequest(byte[] connectRequest, Guid correlationId);
 
     /// <inheritdoc />
-    public abstract Task<bool> HandleDisconnectRequest(byte[] disconnectRequest, Guid correlationId);
+    public abstract Task HandleDisconnectRequest(byte[] disconnectRequest, Guid correlationId);
 
     /// <inheritdoc />
-    public abstract Task<bool> HandleGetDamageReportsRequest(byte[] getDamageReportsRequest, Guid correlationId);
+    public abstract Task HandleGetDamageReportsRequest(byte[] getDamageReportsRequest, Guid correlationId);
 
     /// <inheritdoc />
-    public abstract Task<bool> HandleGetGameOptionsRequest(byte[] getGameOptionsRequest, Guid correlationId);
+    public abstract Task HandleGetGameOptionsRequest(byte[] getGameOptionsRequest, Guid correlationId);
 
     /// <inheritdoc />
-    public abstract Task<bool> HandleGetGameStateRequest(byte[] getGameStateRequest, Guid correlationId);
+    public abstract Task HandleGetGameStateRequest(byte[] getGameStateRequest, Guid correlationId);
 
     /// <inheritdoc />
-    public abstract Task<bool> HandleGetPlayerOptionsRequest(byte[] getPlayerOptionsRequest, Guid correlationId);
+    public abstract Task HandleGetPlayerOptionsRequest(byte[] getPlayerOptionsRequest, Guid correlationId);
 
     /// <inheritdoc />
-    public abstract Task<bool> HandleForceReadyRequest(byte[] forceReadyRequest, Guid correlationId);
+    public abstract Task HandleForceReadyRequest(byte[] forceReadyRequest, Guid correlationId);
 
     /// <inheritdoc />
-    public abstract Task<bool> HandleJoinGameRequest(byte[] joinGameRequest, Guid correlationId);
+    public abstract Task HandleJoinGameRequest(byte[] joinGameRequest, Guid correlationId);
 
     /// <inheritdoc />
-    public abstract Task<bool> HandleKickPlayerRequest(byte[] kickPlayerRequest, Guid correlationId);
+    public abstract Task HandleKickPlayerRequest(byte[] kickPlayerRequest, Guid correlationId);
 
     /// <inheritdoc />
-    public abstract Task<bool> HandleLeaveGameRequest(byte[] leaveGameRequest, Guid correlationId);
+    public abstract Task HandleLeaveGameRequest(byte[] leaveGameRequest, Guid correlationId);
 
     /// <inheritdoc />
-    public abstract Task<bool> HandleMoveUnitRequest(byte[] moveUnitRequest, Guid correlationId);
+    public abstract Task HandleMoveUnitRequest(byte[] moveUnitRequest, Guid correlationId);
 
     /// <inheritdoc />
-    public abstract Task<bool> HandleSendDamageRequest(byte[] sendDamageInstanceRequest, Guid correlationId);
+    public abstract Task HandleSendDamageRequest(byte[] sendDamageInstanceRequest, Guid correlationId);
 
     /// <inheritdoc />
-    public abstract Task<bool> HandleSendGameOptionsRequest(byte[] sendGameOptionsRequest, Guid correlationId);
+    public abstract Task HandleSendGameOptionsRequest(byte[] sendGameOptionsRequest, Guid correlationId);
 
     /// <inheritdoc />
-    public abstract Task<bool> HandleSendPlayerOptionsRequest(byte[] sendPlayerOptionsRequest, Guid correlationId);
+    public abstract Task HandleSendPlayerOptionsRequest(byte[] sendPlayerOptionsRequest, Guid correlationId);
 
     /// <inheritdoc />
-    public abstract Task<bool> HandleSendPlayerStateRequest(byte[] sendPlayerStateRequest, Guid correlationId);
+    public abstract Task HandleSendPlayerStateRequest(byte[] sendPlayerStateRequest, Guid correlationId);
 
     /// <inheritdoc />
     /// <remarks>

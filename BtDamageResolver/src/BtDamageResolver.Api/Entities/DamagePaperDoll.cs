@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
 using Faemiyah.BtDamageResolver.Api.Enums;
 using Faemiyah.BtDamageResolver.Api.Extensions;
@@ -45,12 +46,14 @@ public class DamagePaperDoll
     /// <summary>
     /// The paperdoll type.
     /// </summary>
+    [JsonIgnore]
     public PaperDollType Type => PaperDoll.Type;
 
     /// <summary>
-    /// Get all locations for this damage report.
+    /// Get all locations for this damage paper doll.
     /// </summary>
-    /// <returns>The locations for this damage report.</returns>
+    /// <returns>The locations for this damage paper doll.</returns>
+    [JsonIgnore]
     public HashSet<Location> Locations => DamageCollection.SelectMany(d => d.Value).Select(v => v.Location).ToHashSet();
 
     /// <summary>
@@ -64,10 +67,10 @@ public class DamagePaperDoll
     }
 
     /// <summary>
-    /// Merge this damage report with another damage report.
+    /// Merge this damage paper doll with another damage paper doll.
     /// </summary>
-    /// <param name="damagePaperDoll">The damage report to merge with.</param>
-    /// <exception cref="InvalidOperationException">Thrown when the damage report is for a different unit type.</exception>
+    /// <param name="damagePaperDoll">The damage paper doll to merge with.</param>
+    /// <exception cref="InvalidOperationException">Thrown when the damage paper doll is for a different paper doll type.</exception>
     public void Merge(DamagePaperDoll damagePaperDoll)
     {
         if (Type != damagePaperDoll.Type)
@@ -79,7 +82,7 @@ public class DamagePaperDoll
     }
 
     /// <summary>
-    /// Record damage to this damage report.
+    /// Record damage to this damage paper doll.
     /// </summary>
     /// <param name="creatorId">The ID of the creator recording the damage.</param>
     /// <param name="damageEntry">The damage entry to record.</param>
@@ -89,7 +92,7 @@ public class DamagePaperDoll
     }
 
     /// <summary>
-    /// Record damage to this damage report.
+    /// Record damage to this damage paper doll.
     /// </summary>
     /// <param name="creatorId">The ID of the creator recording the damage.</param>
     /// <param name="damageEntries">The damage entries to record.</param>

@@ -300,7 +300,7 @@ public partial class UnitEntry
                 {
                     case MovementClass.Masc:
                     case MovementClass.Jump:
-                        validationResult.Fail("Aerospace units cannot have a momvement class of Masc or Jump.");
+                        validationResult.Fail("Aerospace units cannot have a movement class of Masc or Jump.");
                         break;
                 }
 

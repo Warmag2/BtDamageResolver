@@ -83,7 +83,6 @@ internal class UnitEntryTests
                 Distance = 6,
                 RelativeArc = Arc.Front,
                 Target = target,
-                TimeStamp = timeStamp,
             },
             Name = name,
             TimeStamp = timeStamp,

@@ -1,5 +1,6 @@
 @inherits BaseFaemiyahComponent
 @using Faemiyah.BtDamageResolver.Api.Entities
+@using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities
 @using Faemiyah.BtDamageResolver.Api.Enums
 @using Faemiyah.BtDamageResolver.Client.Communication
 @using Faemiyah.BtDamageResolver.Client.Logic
@@ -537,11 +538,20 @@
         _showModalDelete = true;
     }
 
-    private void ShowModalLoad()
+    private async Task ShowModalLoad()
     {
         // Fetch saved unit names from Redis once when the modal opens rather than on every
         // re-render while it is open. Loading units is rare, so the snapshot is always current enough.
-        _savedUnitNames = _commonData.GetSavedUnitNames();
+        try
+        {
+            _savedUnitNames = _commonData.GetSavedUnitNames();
+        }
+        catch (DataAccessException ex)
+        {
+            await _resolverCommunicator.SendErrorMessage($"Could not fetch saved units. Reason: {ex.Message}");
+            return;
+        }
+
         _modalUnitName = string.Empty;
         _showModalLoad = true;
     }
@@ -561,7 +571,15 @@
     private async Task ModalSave()
     {
         ModalClose();
-        await _commonData.SaveUnit(UnitEntry);
+
+        try
+        {
+            await _commonData.SaveUnit(UnitEntry);
+        }
+        catch (DataAccessException ex)
+        {
+            await _resolverCommunicator.SendErrorMessage($"Could not save unit {UnitEntry.Name}. Reason: {ex.Message}");
+        }
     }
 
     private async Task ModalLoad()
@@ -574,7 +592,17 @@
             return;
         }
 
-        var unit = _commonData.GetUnit(_modalUnitName);
+        Unit unit;
+
+        try
+        {
+            unit = _commonData.GetUnit(_modalUnitName);
+        }
+        catch (DataAccessException ex)
+        {
+            await _resolverCommunicator.SendErrorMessage($"Could not load unit {_modalUnitName}. Reason: {ex.Message}");
+            return;
+        }
 
         if (unit == null)
         {

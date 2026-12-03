@@ -120,6 +120,64 @@ internal class WeaponTests
         copy.SpecialFeatures.Should().AllSatisfy(entry => weapon.SpecialFeatures.Should().NotContain(source => ReferenceEquals(source, entry)));
     }
 
+    /// <summary>
+    /// Weapons whose special features differ only in how many times each feature repeats must not merge into a bay.
+    /// </summary>
+    [Test]
+    public void MergeIntoBay_SameFeaturesWithDifferentMultiplicity_DoesNotMerge()
+    {
+        // Arrange
+        var first = CreateWeapon(heat: 3);
+        first.SpecialFeatures = [CreateFeature(WeaponFeature.Homing), CreateFeature(WeaponFeature.Homing), CreateFeature(WeaponFeature.IndirectFire)];
+        var second = CreateWeapon(heat: 3);
+        second.SpecialFeatures = [CreateFeature(WeaponFeature.Homing), CreateFeature(WeaponFeature.IndirectFire), CreateFeature(WeaponFeature.IndirectFire)];
+
+        // Act
+        var merged = first.MergeIntoBay(second);
+
+        // Assert
+        merged.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Comparing a weapon feature entry to null must report inequality instead of throwing.
+    /// </summary>
+    [Test]
+    public void WeaponFeatureEntryEquals_Null_IsFalse()
+    {
+        // Arrange
+        var entry = CreateFeature(WeaponFeature.Homing);
+
+        // Act
+        var equal = entry.Equals((object)null);
+
+        // Assert
+        equal.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Comparing a special damage entry to null must report inequality instead of throwing.
+    /// </summary>
+    [Test]
+    public void SpecialDamageEntryEquals_Null_IsFalse()
+    {
+        // Arrange
+        var entry = new SpecialDamageEntry { Type = SpecialDamageType.Emp, Data = "2" };
+
+        // Act
+#pragma warning disable CA1508 // False positive: comparing against null is the behavior under test.
+        var equal = entry.Equals((object)null);
+#pragma warning restore CA1508
+
+        // Assert
+        equal.Should().BeFalse();
+    }
+
+    private static WeaponFeatureEntry CreateFeature(WeaponFeature type)
+    {
+        return new WeaponFeatureEntry { Type = type, Data = "0" };
+    }
+
     private static Weapon CreateWeapon(int heat)
     {
         var weapon = new Weapon

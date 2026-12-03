@@ -37,10 +37,7 @@ public class AttackLog
     /// <param name="logEntries">The entries to append.</param>
     public void Append(List<AttackLogEntry> logEntries)
     {
-        foreach (var logEntry in logEntries)
-        {
-            Append(logEntry);
-        }
+        Log.AddRange(logEntries);
     }
 
     /// <summary>

@@ -1,6 +1,5 @@
 ﻿using System;
 using Faemiyah.BtDamageResolver.Api.Enums;
-using Faemiyah.BtDamageResolver.Api.Extensions;
 
 namespace Faemiyah.BtDamageResolver.Api.Entities;
 
@@ -54,7 +53,7 @@ public sealed class SpecialDamageEntry : IEquatable<SpecialDamageEntry>
     /// <inheritdoc />
     public override int GetHashCode()
     {
-        return $"{Type}{Data}".Fnv1aHash32();
+        return HashCode.Combine(Type, Data);
     }
 
     /// <inheritdoc />
@@ -71,7 +70,7 @@ public sealed class SpecialDamageEntry : IEquatable<SpecialDamageEntry>
             return true;
         }
 
-        return Data == other.Data && Type == other.Type;
+        return other is not null && Data == other.Data && Type == other.Type;
     }
 
     /// <inheritdoc/>

@@ -1,6 +1,8 @@
-﻿@using Faemiyah.BtDamageResolver.Client.Enums
+﻿@using Faemiyah.BtDamageResolver.Client.Communication
+@using Faemiyah.BtDamageResolver.Client.Enums
 @using Faemiyah.BtDamageResolver.Client.Logic
 @inject CommonData _commonData
+@inject ResolverCommunicator _resolverCommunicator
 
 <div class="resolver_div_componentlistcontainer">
 
@@ -74,7 +76,16 @@
                 _items = _commonData.DictionaryPaperDoll.Keys.ToList();
                 break;
             case ResolverDataType.Unit:
-                _items = _commonData.GetSavedUnitNames().Keys.ToList();
+                try
+                {
+                    _items = _commonData.GetSavedUnitNames().Keys.ToList();
+                }
+                catch (DataAccessException ex)
+                {
+                    _items = [];
+                    _ = _resolverCommunicator.SendErrorMessage($"Could not fetch saved units. Reason: {ex.Message}");
+                }
+
                 break;
             case ResolverDataType.Weapon:
                 _items = _commonData.DictionaryWeapon.Keys.ToList();
@@ -101,7 +112,16 @@
 
     private async Task OnUnitDeleted(string entryName)
     {
-        await _commonData.DeleteUnit(entryName);
+        try
+        {
+            await _commonData.DeleteUnit(entryName);
+        }
+        catch (DataAccessException ex)
+        {
+            await _resolverCommunicator.SendErrorMessage($"Could not delete unit {entryName}. Reason: {ex.Message}");
+            return;
+        }
+
         RefreshDataList();
     }
 }

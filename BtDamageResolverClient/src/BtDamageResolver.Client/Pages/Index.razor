@@ -67,97 +67,126 @@
 
     protected override void OnInitialized()
     {
+        // Dispatcher handlers run off the render thread. Unpack there, but apply state on the render thread so
+        // it never changes while a render or a user event handler is reading or mutating it.
         _dispatcher.On(EventNames.ConnectionResponse, async (connectionResponseData) =>
         {
             var connectionResponse = _dataHelper.Unpack<ConnectionResponse>(connectionResponseData);
 
-            // If we have disconnected from a game, clear damage reports and game options
-            // to make sure user state agrees with server and visuals.
-            // Server will send a gamestate update that will set our game state later.
-            if (connectionResponse.GameId == null)
+            await InvokeAsync(async () =>
             {
-                _userStateController.DamageReportContainer.Clear();
-                _userStateController.NotifyDamageReportsChanged();
-            }
-
-            if (connectionResponse.IsConnected)
-            {
-                _userStateController.IsConnectedToServer = true;
-                _userStateController.PlayerName = connectionResponse.PlayerId;
-
-                // Only connection responses that answer a login carry a token. Game join/leave responses
-                // carry an empty token and must not overwrite the stored credentials for this session.
-                if (connectionResponse.AuthenticationToken != Guid.Empty)
+                // If we have disconnected from a game, clear damage reports and game options
+                // to make sure user state agrees with server and visuals.
+                // Server will send a gamestate update that will set our game state later.
+                if (connectionResponse.GameId == null)
                 {
-                    _resolverCommunicator.SetAuthenticationToken(connectionResponse.AuthenticationToken);
-                    await _localStorage.SetUserCredentials(new Credentials { Name = connectionResponse.PlayerId, AuthenticationToken = connectionResponse.AuthenticationToken });
+                    _userStateController.DamageReportContainer.Clear();
+                    _userStateController.NotifyDamageReportsChanged();
                 }
-            }
-            else
-            {
-                // Failure to connect should reset everything
-                _resolverCommunicator.SetAuthenticationToken(Guid.Empty);
-                _resolverCommunicator.StopListening();
-                _userStateController.IsConnectedToServer = false;
-                _userStateController.GameOptions = null;
-                _userStateController.GameState = null;
-                _userStateController.PlayerName = null;
-                _userStateController.PlayerOptions = null;
-                await _localStorage.RemoveUserCredentials();
-            }
 
-            InvokeStateChange();
+                if (connectionResponse.IsConnected)
+                {
+                    _userStateController.IsConnectedToServer = true;
+                    _userStateController.PlayerName = connectionResponse.PlayerId;
+
+                    // Only connection responses that answer a login carry a token. Game join/leave responses
+                    // carry an empty token and must not overwrite the stored credentials for this session.
+                    if (connectionResponse.AuthenticationToken != Guid.Empty)
+                    {
+                        _resolverCommunicator.SetAuthenticationToken(connectionResponse.AuthenticationToken);
+                        await _localStorage.SetUserCredentials(new Credentials { Name = connectionResponse.PlayerId, AuthenticationToken = connectionResponse.AuthenticationToken });
+                    }
+                }
+                else
+                {
+                    // Failure to connect should reset everything
+                    _resolverCommunicator.SetAuthenticationToken(Guid.Empty);
+                    _resolverCommunicator.StopListening();
+                    _userStateController.IsConnectedToServer = false;
+                    _userStateController.GameOptions = null;
+                    _userStateController.GameState = null;
+                    _userStateController.PlayerName = null;
+                    _userStateController.PlayerOptions = null;
+                    await _localStorage.RemoveUserCredentials();
+                }
+
+                StateHasChanged();
+            });
         });
 
-        _dispatcher.On(EventNames.DamageReports, damageReportData =>
+        _dispatcher.On(EventNames.DamageReports, async damageReportData =>
         {
-            _userStateController.DamageReportContainer.AddRange(_dataHelper.Unpack<List<DamageReport>>(damageReportData));
-            _userStateController.NotifyDamageReportsChanged();
-            return Task.CompletedTask;
+            var damageReports = _dataHelper.Unpack<List<DamageReport>>(damageReportData);
+
+            await InvokeAsync(() =>
+            {
+                _userStateController.DamageReportContainer.AddRange(damageReports);
+                _userStateController.NotifyDamageReportsChanged();
+            });
         });
 
-        _dispatcher.On(EventNames.ErrorMessage, errorMessage =>
+        _dispatcher.On(EventNames.ErrorMessage, async errorMessage =>
         {
             var errorEvent = _dataHelper.Unpack<ClientErrorEvent>(errorMessage);
-            _errorMessage = errorEvent.ErrorMessage;
-            _userStateController.InvalidUnitIds = errorEvent.InvalidUnitIds;
-            InvokeStateChange();
-            return Task.CompletedTask;
+
+            await InvokeAsync(() =>
+            {
+                _errorMessage = errorEvent.ErrorMessage;
+                _userStateController.InvalidUnitIds = errorEvent.InvalidUnitIds;
+                StateHasChanged();
+            });
         });
 
-        _dispatcher.On(EventNames.GameEntries, gameEntries =>
+        _dispatcher.On(EventNames.GameEntries, async gameEntries =>
         {
-            _userStateController.GameEntries = _dataHelper.Unpack<List<GameEntry>>(gameEntries).ToDictionary(g => g.GetName(), g => g);
-            InvokeStateChange();
-            return Task.CompletedTask;
+            var entries = _dataHelper.Unpack<List<GameEntry>>(gameEntries).ToDictionary(g => g.GetName(), g => g);
+
+            await InvokeAsync(() =>
+            {
+                _userStateController.GameEntries = entries;
+                StateHasChanged();
+            });
         });
 
-        _dispatcher.On(EventNames.GameOptions, gameOptionsData =>
+        _dispatcher.On(EventNames.GameOptions, async gameOptionsData =>
         {
-            _userStateController.GameOptions = _dataHelper.Unpack<GameOptions>(gameOptionsData);
-            InvokeStateChange();
-            return Task.CompletedTask;
+            var gameOptions = _dataHelper.Unpack<GameOptions>(gameOptionsData);
+
+            await InvokeAsync(() =>
+            {
+                _userStateController.GameOptions = gameOptions;
+                StateHasChanged();
+            });
         });
 
-        _dispatcher.On(EventNames.GameState, gameStateData =>
+        _dispatcher.On(EventNames.GameState, async gameStateData =>
         {
-            _userStateController.GameState = _dataHelper.Unpack<GameState>(gameStateData);
-            InvokeStateChange();
-            return Task.CompletedTask;
+            var gameState = _dataHelper.Unpack<GameState>(gameStateData);
+
+            await InvokeAsync(() =>
+            {
+                _userStateController.GameState = gameState;
+                StateHasChanged();
+            });
         });
 
-        _dispatcher.On(EventNames.PlayerOptions, playerOptionsData =>
+        _dispatcher.On(EventNames.PlayerOptions, async playerOptionsData =>
         {
-            _userStateController.PlayerOptions = _dataHelper.Unpack<PlayerOptions>(playerOptionsData);
-            InvokeStateChange();
-            return Task.CompletedTask;
+            var playerOptions = _dataHelper.Unpack<PlayerOptions>(playerOptionsData);
+
+            await InvokeAsync(() =>
+            {
+                _userStateController.PlayerOptions = playerOptions;
+                StateHasChanged();
+            });
         });
 
-        _dispatcher.On(EventNames.TargetNumbers, targetNumberUpdateData =>
+        _dispatcher.On(EventNames.TargetNumbers, async targetNumberUpdateData =>
         {
-            _userStateController.RecordTargetNumberUpdates(_dataHelper.Unpack<List<TargetNumberUpdate>>(targetNumberUpdateData));
+            var targetNumberUpdates = _dataHelper.Unpack<List<TargetNumberUpdate>>(targetNumberUpdateData);
+
             // Not necessary to invoke state change on target number data
-            return Task.CompletedTask;
+            await InvokeAsync(() => _userStateController.RecordTargetNumberUpdates(targetNumberUpdates));
         });
 
         _userStateController.OnPlayerStateUpdated += SendPlayerState;

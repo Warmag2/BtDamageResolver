@@ -33,7 +33,7 @@ public class FiringSolution
     /// Relative arc from the attacker to target.
     /// </summary>
     /// <remarks>
-    /// Used onlyto determine penalties for multi-target, if any.
+    /// Used only to determine penalties for multi-target, if any.
     /// </remarks>
     public Arc RelativeArc { get; set; }
 
@@ -41,11 +41,6 @@ public class FiringSolution
     /// The ID of the target unit.
     /// </summary>
     public Guid Target { get; set; }
-
-    /// <summary>
-    /// The last update time of this firing solution.
-    /// </summary>
-    public DateTime TimeStamp { get; set; }
 
     /// <summary>
     /// Produces a deep copy of a firing solution.

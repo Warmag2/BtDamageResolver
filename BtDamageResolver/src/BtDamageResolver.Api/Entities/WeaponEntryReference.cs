@@ -33,7 +33,7 @@ public class WeaponEntryReference
     public string Ammo { get; set; }
 
     /// <summary>
-    /// The number of copies of this weapon1.
+    /// The number of copies of this weapon.
     /// </summary>
     public int Amount { get; set; } = 1;
 
@@ -56,7 +56,7 @@ public class WeaponEntryReference
     /// <returns>A copy of the weapon entry.</returns>
     public WeaponEntryReference Copy()
     {
-        return new WeaponEntry
+        return new WeaponEntryReference
         {
             Ammo = Ammo,
             Amount = Amount,

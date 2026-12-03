@@ -1,8 +1,10 @@
 ﻿@using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities
+@using Faemiyah.BtDamageResolver.Client.Communication
 @using Faemiyah.BtDamageResolver.Client.Logic
 @using System.Text.Json
 @using Microsoft.Extensions.Options
 @inject CommonData _commonData
+@inject ResolverCommunicator _resolverCommunicator
 @inject IOptions<JsonSerializerOptions> _jsonSerializerOptions
 
 @if (_unit != null)
@@ -122,13 +124,20 @@
     {
         if (!string.IsNullOrEmpty(UnitName))
         {
-            _unit = _commonData.GetUnit(UnitName);
+            try
+            {
+                _unit = _commonData.GetUnit(UnitName);
+            }
+            catch (DataAccessException ex)
+            {
+                await _resolverCommunicator.SendErrorMessage($"Could not load unit {UnitName}. Reason: {ex.Message}");
+            }
         }
     }
 
-    private void DeleteUnitEntry()
+    private async Task DeleteUnitEntry()
     {
-        OnDelete.InvokeAsync(UnitName);
+        await OnDelete.InvokeAsync(UnitName);
     }
 
     private void ShowModalExport()

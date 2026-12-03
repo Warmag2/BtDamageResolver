@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 using Faemiyah.BtDamageResolver.Api.Entities.Interfaces;
 using Faemiyah.BtDamageResolver.Api.Entities.Prototypes;
 using Faemiyah.BtDamageResolver.Api.Enums;
@@ -145,6 +146,7 @@ public class Weapon : NamedEntity, IEntityWithRulesValidation
     /// Informs what phase this weapon is used in.
     /// </summary>
     /// <returns>The phase where this weapon is used in.</returns>
+    [JsonIgnore]
     public Phase UsePhase
     {
         get
