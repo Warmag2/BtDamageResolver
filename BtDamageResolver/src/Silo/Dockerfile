@@ -12,6 +12,4 @@ FROM base AS final
 WORKDIR /app
 COPY --chown=app:app --from=build /app/publish .
 USER app
-EXPOSE 11111
-EXPOSE 30000
 ENTRYPOINT ["dotnet", "Silo.dll"]

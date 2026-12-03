@@ -12,5 +12,4 @@ WORKDIR /app
 COPY --chown=app:app --from=build /app/publish .
 RUN mkdir -p /app/dpkeys && chown app:app /app/dpkeys
 USER app
-EXPOSE 8080
 ENTRYPOINT ["dotnet", "BlazorServer.dll"]

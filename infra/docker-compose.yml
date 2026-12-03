@@ -32,7 +32,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Redis: "redis:6379,password=${RESOLVER_PASSWORD:?err}"
     ports:
-      - 8787:8080
+      - 127.0.0.1:8787:8080
     volumes:
       - resolverclient-dpkeys:/app/dpkeys
     networks:
