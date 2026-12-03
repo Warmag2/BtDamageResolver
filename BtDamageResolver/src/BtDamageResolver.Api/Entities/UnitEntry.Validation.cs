@@ -211,6 +211,11 @@ public partial class UnitEntry
             validationResult.Fail("Unit has Masc movement mode but no MASC feature.");
         }
 
+        if (MovementClass == MovementClass.Jump && JumpJets < 1)
+        {
+            validationResult.Fail("Unit has Jump movement mode but no jump jets.");
+        }
+
         if (Movement < 0)
         {
             validationResult.Fail("Negative movement amount is not allowed.");
@@ -445,6 +450,12 @@ public partial class UnitEntry
     {
         foreach (var weaponEntry in WeaponBays.SelectMany(w => w.Weapons))
         {
+            if (string.IsNullOrWhiteSpace(weaponEntry.WeaponName))
+            {
+                validationResult.Fail("Weapon entry has no weapon name.");
+                continue;
+            }
+
             if (!CanMountWeapon(weaponEntry))
             {
                 validationResult.Fail($"Unit of type {Type} can not mount weapon {weaponEntry.WeaponName}.");

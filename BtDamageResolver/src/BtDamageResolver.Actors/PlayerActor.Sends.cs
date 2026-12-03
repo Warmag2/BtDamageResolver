@@ -19,7 +19,7 @@ public partial class PlayerActor
     /// <inheritdoc />
     public async Task<bool> SendDamageInstance(Guid authenticationToken, DamageInstance damageInstance)
     {
-        if (!await CheckAuthentication(authenticationToken))
+        if (!CheckAuthentication(authenticationToken))
         {
             return false;
         }
@@ -37,7 +37,7 @@ public partial class PlayerActor
     /// <inheritdoc />
     public async Task<bool> SendGameOptions(Guid authenticationToken, GameOptions gameOptions)
     {
-        if (!await CheckAuthentication(authenticationToken))
+        if (!CheckAuthentication(authenticationToken))
         {
             return false;
         }
@@ -52,7 +52,7 @@ public partial class PlayerActor
     /// <inheritdoc />
     public async Task<bool> SendPlayerState(Guid authenticationToken, PlayerState playerState)
     {
-        if (!await CheckAuthentication(authenticationToken))
+        if (!CheckAuthentication(authenticationToken))
         {
             return false;
         }
@@ -77,7 +77,7 @@ public partial class PlayerActor
 
         if (unitsWithErrors.Count > 0)
         {
-            await SendErrorMessageToClient(new ClientErrorEvent(errorMessageStringBuilder.ToString(), unitsWithErrors));
+            SendErrorMessageToClient(new ClientErrorEvent(errorMessageStringBuilder.ToString(), unitsWithErrors));
             return false;
         }
 
@@ -121,7 +121,7 @@ public partial class PlayerActor
         {
             _logger.LogError(ex, "Unhandled exception while processing player state update for player {PlayerId}.", this.GetPrimaryKeyString());
             // TODO: Send a generic error message instead of exception details once development stabilizes.
-            await SendErrorMessageToClient($"{ex.Message}\n{ex.StackTrace}");
+            SendErrorMessageToClient($"{ex.Message}\n{ex.StackTrace}");
         }
 
         return false;
@@ -130,7 +130,7 @@ public partial class PlayerActor
     /// <inheritdoc />
     public async Task<bool> SendPlayerOptions(Guid authenticationToken, PlayerOptions playerOptions)
     {
-        if (!await CheckAuthentication(authenticationToken))
+        if (!CheckAuthentication(authenticationToken))
         {
             return false;
         }

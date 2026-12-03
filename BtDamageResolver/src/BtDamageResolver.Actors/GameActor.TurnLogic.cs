@@ -128,12 +128,12 @@ public partial class GameActor
                 await _gameActorDamageReportState.WriteStateAsync();
             }
 
-            await DistributeGameStateToPlayers(fireEventHappened);
-            await DistributeTargetNumberUpdatesToPlayers(targetNumberUpdates);
+            DistributeGameStateToPlayers(fireEventHappened);
+            DistributeTargetNumberUpdatesToPlayers(targetNumberUpdates);
 
             if (fireEventHappened)
             {
-                await DistributeDamageReportsToPlayers(_gameActorDamageReportState.State.DamageReports.GetReportsForTurn(_gameActorState.State.Turn));
+                DistributeDamageReportsToPlayers(_gameActorDamageReportState.State.DamageReports.GetReportsForTurn(_gameActorState.State.Turn));
             }
 
             // Remark game existence only on events that change lobby-relevant state (join/leave/turn).

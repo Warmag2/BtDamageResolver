@@ -403,7 +403,12 @@ public class ResolverCommunicator : IDisposable
         }
     }
 
-    private async Task SendErrorMessage(string errorMessage)
+    /// <summary>
+    /// Shows a local error message to the user through the same error display used for server errors.
+    /// </summary>
+    /// <param name="errorMessage">The error message to show.</param>
+    /// <returns>A task which finishes when the error message has been dispatched.</returns>
+    public async Task SendErrorMessage(string errorMessage)
     {
         // Route local errors through the same in-process dispatcher the server uses, so they reach the
         // existing ErrorMessage handler in Index.razor and are surfaced to the user.

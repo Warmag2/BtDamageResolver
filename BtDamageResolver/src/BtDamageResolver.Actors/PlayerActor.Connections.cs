@@ -46,10 +46,10 @@ public partial class PlayerActor
 
         _logger.LogWarning("Player {PlayerId} has received a failed connection request from a client. Incorrect password.", this.GetPrimaryKeyString());
 
-        await SendErrorMessageToClient($"Player {this.GetPrimaryKeyString()} has received a failed connection request from a client. Incorrect password.");
+        SendErrorMessageToClient($"Player {this.GetPrimaryKeyString()} has received a failed connection request from a client. Incorrect password.");
 
         // Signal the failure explicitly so the client discards any stored credentials.
-        await SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(false, Guid.Empty, clientId));
+        SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(false, Guid.Empty, clientId));
 
         return false;
     }
@@ -57,7 +57,7 @@ public partial class PlayerActor
     /// <inheritdoc/>
     public async Task<bool> Connect(Guid clientId, Guid authenticationToken)
     {
-        if (await CheckAuthentication(authenticationToken))
+        if (CheckAuthentication(authenticationToken))
         {
             await PerformConnectionActions(authenticationToken, clientId);
 
@@ -66,10 +66,10 @@ public partial class PlayerActor
 
         _logger.LogWarning("Player {PlayerId} has received a failed connection request from a client. Incorrect or expired authentication token.", this.GetPrimaryKeyString());
 
-        await SendErrorMessageToClient($"Player {this.GetPrimaryKeyString()} has received a failed connection request from a client. Incorrect or expired authentication token. Please login with a password.");
+        SendErrorMessageToClient($"Player {this.GetPrimaryKeyString()} has received a failed connection request from a client. Incorrect or expired authentication token. Please login with a password.");
 
         // Signal the failure explicitly so the client discards the stale stored token.
-        await SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(false, Guid.Empty, clientId));
+        SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(false, Guid.Empty, clientId));
 
         return false;
     }
@@ -77,7 +77,7 @@ public partial class PlayerActor
     /// <inheritdoc />
     public async Task<bool> Disconnect(Guid authenticationToken)
     {
-        if (!await CheckAuthentication(authenticationToken))
+        if (!CheckAuthentication(authenticationToken))
         {
             _logger.LogWarning("Player {PlayerId} has received a failed disconnection request from a client. Incorrect password.", this.GetPrimaryKeyString());
             return false;
@@ -86,7 +86,7 @@ public partial class PlayerActor
         if (IsConnectedToGame() && !await LeaveGame(authenticationToken))
         {
             _logger.LogWarning("Player {PlayerId} has failed to disconnect while signing out.", this.GetPrimaryKeyString());
-            await SendErrorMessageToClient($"Inconsistent state. Player {this.GetPrimaryKeyString()} Unable to sign out of the active game. {_playerActorState.State.GameId}");
+            SendErrorMessageToClient($"Inconsistent state. Player {this.GetPrimaryKeyString()} Unable to sign out of the active game. {_playerActorState.State.GameId}");
         }
 
         // Signing out revokes this browser session's token so a later reconnect requires a password.
@@ -96,7 +96,7 @@ public partial class PlayerActor
         // Persist before responding so the client never sees a "disconnected" response that the
         // server later forgets due to a failed write or deactivation.
         await _playerActorState.WriteStateAsync();
-        await SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(false, Guid.Empty, clientId));
+        SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(false, Guid.Empty, clientId));
 
         return true;
     }
@@ -104,7 +104,7 @@ public partial class PlayerActor
     /// <inheritdoc />
     public async Task<bool> JoinGame(Guid authenticationToken, string gameId, string password)
     {
-        if (!await CheckAuthentication(authenticationToken))
+        if (!CheckAuthentication(authenticationToken))
         {
             return false;
         }
@@ -117,7 +117,7 @@ public partial class PlayerActor
                 if (!await LeaveGame(authenticationToken))
                 {
                     _logger.LogError("Player {PlayerId} failed to disconnect from {OldGameId}. Cannot join another game.", this.GetPrimaryKeyString(), _playerActorState.State.GameId);
-                    await SendErrorMessageToClient($"Inconsistent state. Player {this.GetPrimaryKeyString()} claims to be a member of game {_playerActorState.State.GameId} but cannot disconnect.");
+                    SendErrorMessageToClient($"Inconsistent state. Player {this.GetPrimaryKeyString()} claims to be a member of game {_playerActorState.State.GameId} but cannot disconnect.");
                     return false;
                 }
             }
@@ -145,7 +145,7 @@ public partial class PlayerActor
     /// <inheritdoc />
     public async Task<bool> LeaveGame(Guid authenticationToken)
     {
-        if (!await CheckAuthentication(authenticationToken))
+        if (!CheckAuthentication(authenticationToken))
         {
             return false;
         }
@@ -195,7 +195,7 @@ public partial class PlayerActor
 
             // Connection state has been updated, so respond with it. The token is not re-sent here;
             // it was already delivered by the connection response of the original login.
-            await SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(true, Guid.Empty));
+            SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(true, Guid.Empty));
 
             return true;
         }
@@ -215,8 +215,8 @@ public partial class PlayerActor
         // leaving stale GameId in persistent storage and resurrecting it on next activation.
         await _playerActorState.WriteStateAsync();
 
-        await SendOnlyThisPlayerGameStateToClient();
-        await SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(true, Guid.Empty));
+        SendOnlyThisPlayerGameStateToClient();
+        SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(true, Guid.Empty));
     }
 
     private async Task PerformConnectionActions(Guid authenticationToken, Guid clientId)
@@ -224,7 +224,7 @@ public partial class PlayerActor
         _logger.LogInformation("Player {PlayerId} received a successful connection request from a client.", this.GetPrimaryKeyString());
 
         // Send personal state objects
-        await SendDataToClient(EventNames.PlayerOptions, _playerActorState.State.Options);
+        SendDataToClient(EventNames.PlayerOptions, _playerActorState.State.Options);
 
         // Ask for game-related state objects
         await RequestGameOptions(authenticationToken);
@@ -233,6 +233,6 @@ public partial class PlayerActor
         await RequestTargetNumbers();
 
         // Respond with a connection response carrying the token, addressed only to the requesting browser session.
-        await SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(true, authenticationToken, clientId));
+        SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(true, authenticationToken, clientId));
     }
 }

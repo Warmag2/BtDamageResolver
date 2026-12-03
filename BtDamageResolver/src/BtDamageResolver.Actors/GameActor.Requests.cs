@@ -11,29 +11,35 @@ namespace Faemiyah.BtDamageResolver.Actors;
 public partial class GameActor
 {
     /// <inheritdoc />
-    public async Task RequestDamageReports(string askingPlayerId)
+    public Task RequestDamageReports(string askingPlayerId)
     {
         _logger.LogInformation("Game {GameId} is delivering a list of all damage reports to player actor {PlayerId}", this.GetPrimaryKeyString(), askingPlayerId);
 
-        await DistributeAllDamageReportsToPlayer(askingPlayerId);
+        DistributeAllDamageReportsToPlayer(askingPlayerId);
+
+        return Task.CompletedTask;
     }
 
     /// <inheritdoc />
-    public async Task RequestGameOptions(string askingPlayerId)
+    public Task RequestGameOptions(string askingPlayerId)
     {
-        await DistributeGameOptionsToPlayer(askingPlayerId);
+        DistributeGameOptionsToPlayer(askingPlayerId);
+
+        return Task.CompletedTask;
     }
 
     /// <inheritdoc />
-    public async Task RequestGameState(string askingPlayerId)
+    public Task RequestGameState(string askingPlayerId)
     {
         _logger.LogInformation("Game {GameId} is delivering the game state to player {PlayerId}", this.GetPrimaryKeyString(), askingPlayerId);
 
-        await DistributeGameStateToPlayer(askingPlayerId);
+        DistributeGameStateToPlayer(askingPlayerId);
+
+        return Task.CompletedTask;
     }
 
     /// <inheritdoc />
-    public async Task RequestTargetNumbers(string askingPlayerId)
+    public Task RequestTargetNumbers(string askingPlayerId)
     {
         // If player state does not yet exist on the server, do not send anything
         if (_gameActorState.State.PlayerStates.TryGetValue(askingPlayerId, out var state))
@@ -42,11 +48,13 @@ public partial class GameActor
 
             var targetNumbersForPlayer = ProcessTargetNumberUpdatesForUnits(playerUnits);
 
-            await DistributeTargetNumberUpdatesToPlayer(askingPlayerId, targetNumbersForPlayer);
+            DistributeTargetNumberUpdatesToPlayer(askingPlayerId, targetNumbersForPlayer);
         }
         else
         {
             _logger.LogWarning("Game {GameId} refusing to deliver target numbers to player {PlayerId} - player state is empty.", this.GetPrimaryKeyString(), askingPlayerId);
         }
+
+        return Task.CompletedTask;
     }
 }

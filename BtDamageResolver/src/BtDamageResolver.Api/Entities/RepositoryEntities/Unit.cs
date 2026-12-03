@@ -72,9 +72,9 @@ public class Unit : NamedEntity
     {
         return Type switch
         {
-            UnitType.BattleArmor => weaponEntry.WeaponName.StartsWith(Constants.Names.BattleArmorWeaponPrefix),
-            UnitType.Infantry => weaponEntry.WeaponName.StartsWith(Constants.Names.InfantryWeaponPrefix),
-            _ => !weaponEntry.WeaponName.StartsWith(Constants.Names.BattleArmorWeaponPrefix) && !weaponEntry.WeaponName.StartsWith(Constants.Names.InfantryWeaponPrefix),
+            UnitType.BattleArmor => weaponEntry.WeaponName.StartsWith(Constants.Names.BattleArmorWeaponPrefix, StringComparison.Ordinal),
+            UnitType.Infantry => weaponEntry.WeaponName.StartsWith(Constants.Names.InfantryWeaponPrefix, StringComparison.Ordinal),
+            _ => !weaponEntry.WeaponName.StartsWith(Constants.Names.BattleArmorWeaponPrefix, StringComparison.Ordinal) && !weaponEntry.WeaponName.StartsWith(Constants.Names.InfantryWeaponPrefix, StringComparison.Ordinal),
         };
     }
 

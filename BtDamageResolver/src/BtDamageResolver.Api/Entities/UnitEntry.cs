@@ -285,6 +285,7 @@ public partial class UnitEntry : Unit, IEntityWithRulesValidation
             JumpJets = JumpJets,
             Movement = Movement,
             MovementClass = MovementClass,
+            MultiTarget = MultiTarget,
             Name = GenerateName(Name),
             Narced = Narced,
             Piloting = Piloting,

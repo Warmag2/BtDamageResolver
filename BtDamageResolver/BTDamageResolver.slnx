@@ -6,7 +6,6 @@
   <Project Path="src/BtDamageResolver.Actors/BtDamageResolver.Actors.csproj" />
   <Project Path="src/BtDamageResolver.Api/BtDamageResolver.Api.csproj" />
   <Project Path="src/BtDamageResolver.Server/BtDamageResolver.Server.csproj" />
-  <Project Path="src/BtDamageResolver.Services.Abstractions/BtDamageResolver.Services.Abstractions.csproj" />
   <Project Path="src/BtDamageResolver.Services/BtDamageResolver.Services.csproj" />
   <Project Path="tools/BtDamageResolver.DataExporter/BtDamageResolver.DataExporter.csproj" />
   <Project Path="tools/BtDamageResolver.DataImporter/BtDamageResolver.DataImporter.csproj" />

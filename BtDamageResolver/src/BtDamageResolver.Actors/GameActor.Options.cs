@@ -35,10 +35,10 @@ public partial class GameActor
         await _gameActorState.WriteStateAsync();
         _logger.LogInformation("Game {GameId} options successfully set by player {PlayerId}", this.GetPrimaryKeyString(), _gameActorState.State.AdminId);
 
-        await DistributeGameOptionsToPlayers();
+        DistributeGameOptionsToPlayers();
 
         // Penalties affect target numbers, so recalculate them for all units
-        await DistributeTargetNumberUpdatesToPlayers(ProcessTargetNumberUpdatesForUnits());
+        DistributeTargetNumberUpdatesToPlayers(ProcessTargetNumberUpdatesForUnits());
 
         return true;
     }

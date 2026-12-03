@@ -15,7 +15,7 @@ public partial class PlayerActor
     /// <inheritdoc />
     public async Task<bool> RequestDamageReports(Guid authenticationToken)
     {
-        if (!await CheckAuthentication(authenticationToken))
+        if (!CheckAuthentication(authenticationToken))
         {
             return false;
         }
@@ -34,7 +34,7 @@ public partial class PlayerActor
     /// <inheritdoc />
     public async Task<bool> RequestGameOptions(Guid authenticationToken)
     {
-        if (!await CheckAuthentication(authenticationToken))
+        if (!CheckAuthentication(authenticationToken))
         {
             return false;
         }
@@ -55,7 +55,7 @@ public partial class PlayerActor
     /// <inheritdoc />
     public async Task<bool> RequestGameState(Guid authenticationToken)
     {
-        if (!await CheckAuthentication(authenticationToken))
+        if (!CheckAuthentication(authenticationToken))
         {
             return false;
         }
@@ -68,24 +68,24 @@ public partial class PlayerActor
         else
         {
             _logger.LogInformation("Player {PlayerId} requested game state, but is not in a game. Sending only player own state.", this.GetPrimaryKeyString());
-            await SendOnlyThisPlayerGameStateToClient();
+            SendOnlyThisPlayerGameStateToClient();
         }
 
         return true;
     }
 
     /// <inheritdoc />
-    public async Task<bool> RequestPlayerOptions(Guid authenticationToken)
+    public Task<bool> RequestPlayerOptions(Guid authenticationToken)
     {
-        if (!await CheckAuthentication(authenticationToken))
+        if (!CheckAuthentication(authenticationToken))
         {
-            return false;
+            return Task.FromResult(false);
         }
 
         _logger.LogInformation("Player {PlayerId} requested player options.", this.GetPrimaryKeyString());
-        await SendDataToClient(EventNames.PlayerOptions, _playerActorState.State.Options);
+        SendDataToClient(EventNames.PlayerOptions, _playerActorState.State.Options);
 
-        return true;
+        return Task.FromResult(true);
     }
 
     /// <summary>

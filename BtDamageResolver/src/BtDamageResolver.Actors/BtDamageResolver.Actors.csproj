@@ -6,7 +6,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BtDamageResolver.Actors.Abstractions\BtDamageResolver.Actors.Abstractions.csproj" />
-    <ProjectReference Include="..\BtDamageResolver.Services.Abstractions\BtDamageResolver.Services.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

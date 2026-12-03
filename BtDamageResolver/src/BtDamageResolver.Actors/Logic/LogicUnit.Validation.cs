@@ -13,7 +13,7 @@ public partial class LogicUnit
     {
         var validationResult = Unit.Validate();
 
-        foreach (var weaponEntry in Unit.WeaponBays.SelectMany(w => w.Weapons).Where(w => string.IsNullOrEmpty(w.WeaponName) || RepositoryProvider.WeaponRepository.Get(w.WeaponName) == null))
+        foreach (var weaponEntry in Unit.WeaponBays.SelectMany(w => w.Weapons).Where(w => !string.IsNullOrWhiteSpace(w.WeaponName) && RepositoryProvider.WeaponRepository.Get(w.WeaponName) == null))
         {
             validationResult.Fail($"Unknown weapon: {weaponEntry.WeaponName}.");
         }

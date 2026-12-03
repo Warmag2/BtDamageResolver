@@ -1,8 +1,10 @@
 @inherits BaseFaemiyahComponent
 @using Faemiyah.BtDamageResolver.Api.Entities
 @using Faemiyah.BtDamageResolver.Api.Enums
+@using Faemiyah.BtDamageResolver.Client.Communication
 @using Faemiyah.BtDamageResolver.Client.Logic
 @inject CommonData _commonData
+@inject ResolverCommunicator _resolverCommunicator
 @inject UserStateController _userStateController
 @implements IDisposable
 
@@ -540,6 +542,7 @@
         // Fetch saved unit names from Redis once when the modal opens rather than on every
         // re-render while it is open. Loading units is rare, so the snapshot is always current enough.
         _savedUnitNames = _commonData.GetSavedUnitNames();
+        _modalUnitName = string.Empty;
         _showModalLoad = true;
     }
 
@@ -564,7 +567,22 @@
     private async Task ModalLoad()
     {
         ModalClose();
-        UnitEntry.FromUnit(_commonData.GetUnit(_modalUnitName));
+
+        if (string.IsNullOrEmpty(_modalUnitName))
+        {
+            await _resolverCommunicator.SendErrorMessage("No unit selected for loading.");
+            return;
+        }
+
+        var unit = _commonData.GetUnit(_modalUnitName);
+
+        if (unit == null)
+        {
+            await _resolverCommunicator.SendErrorMessage($"Unit {_modalUnitName} no longer exists.");
+            return;
+        }
+
+        UnitEntry.FromUnit(unit);
         UnitEntry.Id = Guid.NewGuid(); // Reset unit identity. Also forces redraw
         await OnLoad.InvokeAsync(UnitEntry);
     }

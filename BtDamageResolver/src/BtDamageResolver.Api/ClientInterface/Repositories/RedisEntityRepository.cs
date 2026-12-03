@@ -46,7 +46,16 @@ public class RedisEntityRepository<TEntity> : IEntityRepository<TEntity, string>
         try
         {
             var connection = GetConnection();
-            await connection.StringSetAsync(GetKey(entity), JsonSerializer.Serialize(entity, _jsonSerializerOptions)).ConfigureAwait(false);
+            var added = await connection.StringSetAsync(GetKey(entity), JsonSerializer.Serialize(entity, _jsonSerializerOptions), when: When.NotExists).ConfigureAwait(false);
+
+            if (!added)
+            {
+                throw new DataAccessException(DataAccessErrorCode.AlreadyExists, $"Entity {entity.GetName()} of type {typeof(TEntity)} already exists in the database.");
+            }
+        }
+        catch (DataAccessException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -58,8 +67,16 @@ public class RedisEntityRepository<TEntity> : IEntityRepository<TEntity, string>
     /// <inheritdoc />
     public async Task AddOrUpdateAsync(TEntity entity)
     {
-        // We do not have to delete the old one while using Redis.
-        await AddAsync(entity).ConfigureAwait(false);
+        try
+        {
+            var connection = GetConnection();
+            await connection.StringSetAsync(GetKey(entity), JsonSerializer.Serialize(entity, _jsonSerializerOptions)).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not add or update entity {EntityName} of type {EntityType} in the database.", entity.GetName(), typeof(TEntity));
+            throw new DataAccessException(DataAccessErrorCode.OperationFailure, $"Could not add or update entity {entity.GetName()} of type {typeof(TEntity)} in the database.", ex);
+        }
     }
 
     /// <inheritdoc />
@@ -105,14 +122,14 @@ public class RedisEntityRepository<TEntity> : IEntityRepository<TEntity, string>
     {
         try
         {
-            var entities = new List<TEntity>();
+            var keys = GetAllKeys().Select(key => new RedisKey(GetKey(key))).ToArray();
+            var values = GetConnection().StringGet(keys);
 
-            foreach (var key in GetAllKeys())
-            {
-                entities.Add(Get(key));
-            }
-
-            return entities;
+            // Entities deleted between listing the keys and reading them come back as null and are skipped.
+            return values
+                .Where(value => !value.IsNull)
+                .Select(value => JsonSerializer.Deserialize<TEntity>(value.ToString(), _jsonSerializerOptions))
+                .ToList();
         }
         catch (DataAccessException)
         {
@@ -131,7 +148,7 @@ public class RedisEntityRepository<TEntity> : IEntityRepository<TEntity, string>
         try
         {
             var server = GetServer();
-            return server.Keys(pattern: $"{_keyPrefix}*").Select(key => key.ToString()[(_keyPrefix.Length + 1)..]).ToList();
+            return server.Keys(pattern: $"{_keyPrefix}_*").Select(key => key.ToString()[(_keyPrefix.Length + 1)..]).ToList();
         }
         catch (Exception ex)
         {

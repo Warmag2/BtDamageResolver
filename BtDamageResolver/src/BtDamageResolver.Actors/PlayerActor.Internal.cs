@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Events;
 using Faemiyah.BtDamageResolver.Api.Constants;
 using Faemiyah.BtDamageResolver.Api.Entities;
@@ -14,7 +13,7 @@ namespace Faemiyah.BtDamageResolver.Actors;
 /// </summary>
 public partial class PlayerActor
 {
-    private async Task<bool> CheckAuthentication(Guid token)
+    private bool CheckAuthentication(Guid token)
     {
         var now = DateTime.UtcNow;
 
@@ -23,7 +22,7 @@ public partial class PlayerActor
             return true;
         }
 
-        await SendErrorMessageToClient("You or another user is trying to use this player actor, but the supplied authorization token was incorrect or has expired.");
+        SendErrorMessageToClient("You or another user is trying to use this player actor, but the supplied authorization token was incorrect or has expired.");
         return false;
     }
 
@@ -111,9 +110,9 @@ public partial class PlayerActor
         return !string.IsNullOrEmpty(_playerActorState.State.GameId);
     }
 
-    private async Task SendOnlyThisPlayerGameStateToClient()
+    private void SendOnlyThisPlayerGameStateToClient()
     {
-        await SendDataToClient(
+        SendDataToClient(
             EventNames.GameState,
             new GameState
             {
@@ -123,18 +122,19 @@ public partial class PlayerActor
             });
     }
 
-    private async Task SendDataToClient(string eventName, object data)
+    private void SendDataToClient<TType>(string eventName, TType data)
+        where TType : class
     {
-        await _communicationServiceClient.Send(this.GetPrimaryKeyString(), eventName, data);
+        _serverCommunicator.Send(this.GetPrimaryKeyString(), eventName, data);
     }
 
-    private async Task SendErrorMessageToClient(string errorMessage)
+    private void SendErrorMessageToClient(string errorMessage)
     {
-        await SendDataToClient(EventNames.ErrorMessage, new ClientErrorEvent(errorMessage));
+        SendDataToClient(EventNames.ErrorMessage, new ClientErrorEvent(errorMessage));
     }
 
-    private async Task SendErrorMessageToClient(ClientErrorEvent errorMessage)
+    private void SendErrorMessageToClient(ClientErrorEvent errorMessage)
     {
-        await SendDataToClient(EventNames.ErrorMessage, errorMessage);
+        SendDataToClient(EventNames.ErrorMessage, errorMessage);
     }
 }

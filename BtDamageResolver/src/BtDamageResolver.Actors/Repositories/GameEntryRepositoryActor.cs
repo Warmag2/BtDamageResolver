@@ -4,10 +4,10 @@ using System.Linq;
 using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Actors.Abstractions.Repositories;
 using Faemiyah.BtDamageResolver.Actors.Repositories.Prototypes;
+using Faemiyah.BtDamageResolver.Api.ClientInterface.Communicators;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories;
 using Faemiyah.BtDamageResolver.Api.Constants;
 using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
-using Faemiyah.BtDamageResolver.Services.Abstractions;
 using Microsoft.Extensions.Logging;
 
 namespace Faemiyah.BtDamageResolver.Actors.Repositories;
@@ -19,7 +19,7 @@ public class GameEntryRepositoryActor : ExternalRepositoryActorBase<GameEntry, s
 {
     private static readonly TimeSpan ExpireInterval = TimeSpan.FromMinutes(5);
 
-    private readonly ICommunicationServiceClient _communicationServiceClient;
+    private readonly IServerCommunicator _serverCommunicator;
     private readonly TimeSpan _maxGameAge = TimeSpan.FromHours(Settings.MaximumGameEntryAgeHours);
     private DateTime _lastExpire = DateTime.MinValue;
 
@@ -28,10 +28,10 @@ public class GameEntryRepositoryActor : ExternalRepositoryActorBase<GameEntry, s
     /// </summary>
     /// <param name="logger">The logging interface.</param>
     /// <param name="repository">The repository back-end.</param>
-    /// <param name="communicationServiceClient">The communication service client.</param>
-    public GameEntryRepositoryActor(ILogger<GameEntryRepositoryActor> logger, CachedEntityRepository<GameEntry, string> repository, ICommunicationServiceClient communicationServiceClient) : base(logger, repository)
+    /// <param name="serverCommunicator">The server-to-client communicator.</param>
+    public GameEntryRepositoryActor(ILogger<GameEntryRepositoryActor> logger, CachedEntityRepository<GameEntry, string> repository, IServerCommunicator serverCommunicator) : base(logger, repository)
     {
-        _communicationServiceClient = communicationServiceClient;
+        _serverCommunicator = serverCommunicator;
     }
 
     /// <inheritdoc/>
@@ -74,7 +74,7 @@ public class GameEntryRepositoryActor : ExternalRepositoryActorBase<GameEntry, s
 
     private async Task Distribute()
     {
-        await _communicationServiceClient.SendToAllClients(EventNames.GameEntries, await GetAll());
+        _serverCommunicator.SendToAll(EventNames.GameEntries, await GetAll());
     }
 
     private async Task ExpireOldEntries()

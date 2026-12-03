@@ -6,6 +6,7 @@ using Faemiyah.BtDamageResolver.Actors.Logic;
 using Faemiyah.BtDamageResolver.Actors.Logic.ExpressionSolver;
 using Faemiyah.BtDamageResolver.Actors.Logic.Interfaces;
 using Faemiyah.BtDamageResolver.Api;
+using Faemiyah.BtDamageResolver.Api.ClientInterface.Communicators;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Compression;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories.Providers;
@@ -13,7 +14,6 @@ using Faemiyah.BtDamageResolver.Api.Constants;
 using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
 using Faemiyah.BtDamageResolver.Server.Database;
 using Faemiyah.BtDamageResolver.Services;
-using Faemiyah.BtDamageResolver.Services.Abstractions;
 using Faemiyah.Common;
 using Faemiyah.Common.Hosting;
 using Faemiyah.Common.Hosting.Logging;
@@ -24,6 +24,7 @@ using Microsoft.Extensions.Logging;
 using Orleans;
 using Orleans.Configuration;
 using Orleans.Hosting;
+using Orleans.Runtime;
 using Orleans.Serialization;
 using StackExchange.Redis;
 
@@ -167,18 +168,18 @@ internal static class Program
                     })
                     .AddGrainStorage(Actors.Constants.Settings.ActorStateStoreName, postgresConnectionString)
                     .Configure<EndpointOptions>(options => options.AdvertisedIPAddress = HostNetwork.GetHostIp())
-                    .AddGrainService<CommunicationService>()
                     .ConfigureServices(services =>
                     {
                         services.AddKeyedSingleton(Settings.PostgresConnectionStringName, postgresConnectionString);
                         services.ConfigureJsonSerializerOptions();
                         services.Configure<CompressionOptions>(configuration.GetSection(Settings.CompressionOptionsBlockName));
                         services.Configure<ConsoleLifetimeOptions>(opt => opt.SuppressStatusMessages = true);
-                        services.AddSingleton<ICommunicationServiceClient, CommunicationServiceClient>();
                         services.AddSingleton<IConnectionMultiplexer>(serviceProvider => ConnectionMultiplexer.Connect(
                             serviceProvider.GetRequiredService<IConfiguration>().GetConnectionString(Settings.RedisConnectionStringName)
                                 ?? throw new InvalidOperationException($"No '{Settings.RedisConnectionStringName}' connection string configured.")));
                         services.AddSingleton<ServerCommunicator>();
+                        services.AddSingleton<IServerCommunicator>(serviceProvider => serviceProvider.GetRequiredService<ServerCommunicator>());
+                        services.AddSingleton<ILifecycleParticipant<ISiloLifecycle>, ServerCommunicatorStartup>();
                         services.AddSingleton<IHasher, FaemiyahPasswordHasher>();
                         services.AddSingleton<ILogicUnitFactory, LogicUnitFactory>();
                         services.AddSingleton<IMathExpression, MathExpression>();

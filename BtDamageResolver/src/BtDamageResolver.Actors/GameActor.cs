@@ -7,8 +7,8 @@ using Faemiyah.BtDamageResolver.Actors.Constants;
 using Faemiyah.BtDamageResolver.Actors.Cryptography;
 using Faemiyah.BtDamageResolver.Actors.Logic.Interfaces;
 using Faemiyah.BtDamageResolver.Actors.States;
+using Faemiyah.BtDamageResolver.Api.ClientInterface.Communicators;
 using Faemiyah.BtDamageResolver.Api.Entities;
-using Faemiyah.BtDamageResolver.Services.Abstractions;
 using Microsoft.Extensions.Logging;
 using Orleans;
 using Orleans.Runtime;
@@ -21,7 +21,7 @@ namespace Faemiyah.BtDamageResolver.Actors;
 public partial class GameActor : Grain, IGameActor
 {
     private readonly ILogger<GameActor> _logger;
-    private readonly ICommunicationServiceClient _communicationServiceClient;
+    private readonly IServerCommunicator _serverCommunicator;
     private readonly IHasher _hasher;
     private readonly IPersistentState<GameActorState> _gameActorState;
     private readonly IPersistentState<GameActorDamageReportState> _gameActorDamageReportState;
@@ -33,21 +33,21 @@ public partial class GameActor : Grain, IGameActor
     /// <param name="gameActorState">The state object for this actor.</param>
     /// <param name="gameActorDamageReportState">The state object for this actor containing damage reports.</param>
     /// <param name="logger">The logger.</param>
-    /// <param name="communicationServiceClient">The communication service client.</param>
+    /// <param name="serverCommunicator">The server-to-client communicator.</param>
     /// <param name="hasher">The password hasher.</param>
     /// <param name="logicUnitFactory">The unit logic factory.</param>
     public GameActor(
         [PersistentState(nameof(GameActorState), Settings.ActorStateStoreName)] IPersistentState<GameActorState> gameActorState,
         [PersistentState(nameof(GameActorDamageReportState), Settings.ActorStateStoreName)] IPersistentState<GameActorDamageReportState> gameActorDamageReportState,
         ILogger<GameActor> logger,
-        ICommunicationServiceClient communicationServiceClient,
+        IServerCommunicator serverCommunicator,
         IHasher hasher,
         ILogicUnitFactory logicUnitFactory)
     {
         _gameActorState = gameActorState;
         _gameActorDamageReportState = gameActorDamageReportState;
         _logger = logger;
-        _communicationServiceClient = communicationServiceClient;
+        _serverCommunicator = serverCommunicator;
         _hasher = hasher;
         _logicUnitFactory = logicUnitFactory;
     }
@@ -150,7 +150,7 @@ public partial class GameActor : Grain, IGameActor
             await CheckGameStateUpdateEvents();
         }
 
-        await DistributeDamageReportsToPlayers([damageReport]);
+        DistributeDamageReportsToPlayers([damageReport]);
 
         return true;
     }

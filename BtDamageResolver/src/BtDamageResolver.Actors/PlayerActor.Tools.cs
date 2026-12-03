@@ -16,7 +16,7 @@ public partial class PlayerActor
     /// <inheritdoc />
     public async Task<bool> ForceReady(Guid authenticationToken)
     {
-        if (!await CheckAuthentication(authenticationToken))
+        if (!CheckAuthentication(authenticationToken))
         {
             return false;
         }
@@ -34,7 +34,7 @@ public partial class PlayerActor
     /// <inheritdoc />
     public async Task<bool> KickPlayer(Guid authenticationToken, string playerId)
     {
-        if (!await CheckAuthentication(authenticationToken))
+        if (!CheckAuthentication(authenticationToken))
         {
             return false;
         }

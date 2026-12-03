@@ -47,11 +47,17 @@ public class CachedEntityRepository<TEntity, TKey> : IEntityRepository<TEntity, 
     {
         try
         {
-            await _repository.AddAsync(entity);
-            if (!_cache.TryAdd(entity.GetName(), entity))
+            if (_cache.ContainsKey(entity.GetName()))
             {
-                throw new ArgumentException($"An item with key '{entity.GetName()}' already exists in the cache.");
+                throw new DataAccessException(DataAccessErrorCode.AlreadyExists, $"Entity {entity.GetName()} already exists in the repository.");
             }
+
+            await _repository.AddAsync(entity);
+            _cache[entity.GetName()] = entity;
+        }
+        catch (DataAccessException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -135,6 +141,10 @@ public class CachedEntityRepository<TEntity, TKey> : IEntityRepository<TEntity, 
         {
             await _repository.UpdateAsync(entity);
             _cache[entity.GetName()] = entity;
+        }
+        catch (DataAccessException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
