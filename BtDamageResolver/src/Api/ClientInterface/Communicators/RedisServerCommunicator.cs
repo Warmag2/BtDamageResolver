@@ -7,6 +7,7 @@ using Faemiyah.BtDamageResolver.Api.ClientInterface.Compression;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Requests.Prototypes;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using StackExchange.Redis;
 
 namespace Faemiyah.BtDamageResolver.Api.ClientInterface.Communicators;
 
@@ -20,9 +21,9 @@ public abstract class RedisServerCommunicator : RedisCommunicator, IServerCommun
     /// </summary>
     /// <param name="logger">The logging interface.</param>
     /// <param name="jsonSerializerOptions">JSON serializer options.</param>
-    /// <param name="connectionString">The connection string for Redis.</param>
+    /// <param name="connectionMultiplexer">The shared Redis connection multiplexer.</param>
     /// <param name="dataHelper">The data compression helper.</param>
-    protected RedisServerCommunicator(ILogger logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, string connectionString, DataHelper dataHelper) : base(logger, jsonSerializerOptions, connectionString, dataHelper, ServerStreamAddress)
+    protected RedisServerCommunicator(ILogger logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, IConnectionMultiplexer connectionMultiplexer, DataHelper dataHelper) : base(logger, jsonSerializerOptions, connectionMultiplexer, dataHelper, ServerStreamAddress)
     {
     }
 

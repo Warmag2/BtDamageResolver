@@ -24,20 +24,20 @@ public class RedisEntityRepository<TEntity> : IEntityRepository<TEntity, string>
     private readonly string _keyPrefix;
     private readonly ILogger<RedisEntityRepository<TEntity>> _logger;
     private readonly JsonSerializerOptions _jsonSerializerOptions;
-    private readonly ConnectionMultiplexer _connectionMultiplexer;
+    private readonly IConnectionMultiplexer _connectionMultiplexer;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RedisEntityRepository{TEntity}"/> class.
     /// </summary>
     /// <param name="logger">The logging interface.</param>
     /// <param name="jsonSerializerOptions">JSON serializer options.</param>
-    /// <param name="connectionString">The connection string.</param>
-    public RedisEntityRepository(ILogger<RedisEntityRepository<TEntity>> logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, string connectionString)
+    /// <param name="connectionMultiplexer">The shared Redis connection multiplexer.</param>
+    public RedisEntityRepository(ILogger<RedisEntityRepository<TEntity>> logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, IConnectionMultiplexer connectionMultiplexer)
     {
         _logger = logger;
         _jsonSerializerOptions = jsonSerializerOptions.Value;
         _keyPrefix = $"Resolver{typeof(TEntity).Name}";
-        _connectionMultiplexer = ConnectionMultiplexer.Connect(connectionString);
+        _connectionMultiplexer = connectionMultiplexer;
     }
 
     /// <inheritdoc />

@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Actors.Cryptography;
@@ -11,7 +10,6 @@ using Faemiyah.BtDamageResolver.Api.ClientInterface.Compression;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories.Providers;
 using Faemiyah.BtDamageResolver.Api.Constants;
-using Faemiyah.BtDamageResolver.Api.Entities.Interfaces;
 using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
 using Faemiyah.BtDamageResolver.Services;
 using Faemiyah.BtDamageResolver.Services.Interfaces;
@@ -23,11 +21,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Orleans;
 using Orleans.Configuration;
 using Orleans.Hosting;
 using Orleans.Serialization;
+using StackExchange.Redis;
 
 namespace Faemiyah.BtDamageResolver.Silo;
 
@@ -177,25 +175,22 @@ internal static class Program
                         services.Configure<CompressionOptions>(configuration.GetSection(Settings.CompressionOptionsBlockName));
                         services.Configure<ConsoleLifetimeOptions>(opt => opt.SuppressStatusMessages = true);
                         services.AddSingleton<ICommunicationServiceClient, CommunicationServiceClient>();
-                        services.AddSingleton(serviceProvider => new ServerCommunicator(
-                            serviceProvider.GetRequiredService<ILogger<ServerCommunicator>>(),
-                            serviceProvider.GetRequiredService<IOptions<JsonSerializerOptions>>(),
+                        services.AddSingleton<IConnectionMultiplexer>(serviceProvider => ConnectionMultiplexer.Connect(
                             serviceProvider.GetRequiredService<IConfiguration>().GetConnectionString(Settings.RedisConnectionStringName)
-                                ?? throw new InvalidOperationException($"No '{Settings.RedisConnectionStringName}' connection string configured."),
-                            serviceProvider.GetRequiredService<DataHelper>(),
-                            serviceProvider.GetRequiredService<IGrainFactory>()));
+                                ?? throw new InvalidOperationException($"No '{Settings.RedisConnectionStringName}' connection string configured.")));
+                        services.AddSingleton<ServerCommunicator>();
                         services.AddSingleton<IHasher, FaemiyahPasswordHasher>();
                         services.AddSingleton<ILogicUnitFactory, LogicUnitFactory>();
                         services.AddSingleton<IMathExpression, MathExpression>();
                         services.AddSingleton<IResolverRandom, ResolverRandom>();
-                        services.AddSingleton<IEntityRepository<Ammo, string>>(GetRedisEntityRepository<Ammo>);
-                        services.AddSingleton<IEntityRepository<ArcDiagram, string>>(GetRedisEntityRepository<ArcDiagram>);
-                        services.AddSingleton<IEntityRepository<ClusterTable, string>>(GetRedisEntityRepository<ClusterTable>);
-                        services.AddSingleton<IEntityRepository<CriticalDamageTable, string>>(GetRedisEntityRepository<CriticalDamageTable>);
-                        services.AddSingleton<IEntityRepository<GameEntry, string>>(GetRedisEntityRepository<GameEntry>);
-                        services.AddSingleton<IEntityRepository<PaperDoll, string>>(GetRedisEntityRepository<PaperDoll>);
-                        services.AddSingleton<IEntityRepository<Unit, string>>(GetRedisEntityRepository<Unit>);
-                        services.AddSingleton<IEntityRepository<Weapon, string>>(GetRedisEntityRepository<Weapon>);
+                        services.AddSingleton<IEntityRepository<Ammo, string>, RedisEntityRepository<Ammo>>();
+                        services.AddSingleton<IEntityRepository<ArcDiagram, string>, RedisEntityRepository<ArcDiagram>>();
+                        services.AddSingleton<IEntityRepository<ClusterTable, string>, RedisEntityRepository<ClusterTable>>();
+                        services.AddSingleton<IEntityRepository<CriticalDamageTable, string>, RedisEntityRepository<CriticalDamageTable>>();
+                        services.AddSingleton<IEntityRepository<GameEntry, string>, RedisEntityRepository<GameEntry>>();
+                        services.AddSingleton<IEntityRepository<PaperDoll, string>, RedisEntityRepository<PaperDoll>>();
+                        services.AddSingleton<IEntityRepository<Unit, string>, RedisEntityRepository<Unit>>();
+                        services.AddSingleton<IEntityRepository<Weapon, string>, RedisEntityRepository<Weapon>>();
                         services.AddSingleton<CachedEntityRepository<Ammo, string>, CachedEntityRepository<Ammo, string>>();
                         services.AddSingleton<CachedEntityRepository<ArcDiagram, string>, CachedEntityRepository<ArcDiagram, string>>();
                         services.AddSingleton<CachedEntityRepository<ClusterTable, string>, CachedEntityRepository<ClusterTable, string>>();
@@ -221,15 +216,6 @@ internal static class Program
             });
 
         return siloHostBuilder.Build();
-    }
-
-    private static RedisEntityRepository<TType> GetRedisEntityRepository<TType>(IServiceProvider serviceProvider)
-        where TType : class, IEntity<string>
-    {
-        var connectionString = serviceProvider.GetRequiredService<IConfiguration>().GetConnectionString(Settings.RedisConnectionStringName);
-        return !string.IsNullOrEmpty(connectionString)
-            ? new RedisEntityRepository<TType>(serviceProvider.GetService<ILogger<RedisEntityRepository<TType>>>(), serviceProvider.GetService<IOptions<JsonSerializerOptions>>(), connectionString)
-            : throw new InvalidOperationException($"No '{Settings.RedisConnectionStringName}' connection string configured for entity repository of type {typeof(TType)}.");
     }
 
     private static ISiloBuilder AddGrainStorage(this ISiloBuilder siloHostBuilder, string name, string connectionString)

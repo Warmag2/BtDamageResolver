@@ -19,11 +19,12 @@ public abstract class RedisClientCommunicator : RedisCommunicator, IClientCommun
     /// </summary>
     /// <param name="logger">The logging interface.</param>
     /// <param name="jsonSerializerOptions">JSON serializer options.</param>
-    /// <param name="connectionString">The Redis connection string.</param>
+    /// <param name="connectionMultiplexer">The shared Redis connection multiplexer.</param>
     /// <param name="dataHelper">The data compression helper.</param>
     /// <param name="playerId">The player ID to listen for events from.</param>
-    protected RedisClientCommunicator(ILogger logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, string connectionString, DataHelper dataHelper, string playerId) : base(logger, jsonSerializerOptions, connectionString,     dataHelper, GetPlayerStreamAddress(playerId))
+    protected RedisClientCommunicator(ILogger logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, IConnectionMultiplexer connectionMultiplexer, DataHelper dataHelper, string playerId) : base(logger, jsonSerializerOptions, connectionMultiplexer, dataHelper, GetPlayerStreamAddress(playerId))
     {
+        Listen(ClientStreamAddress);
     }
 
     /// <inheritdoc />
@@ -90,14 +91,5 @@ public abstract class RedisClientCommunicator : RedisCommunicator, IClientCommun
                 Logger.LogWarning("A client has sent data with unknown handling type {HandlingType}.", envelope.Type);
                 break;
         }
-    }
-
-    /// <inheritdoc />
-    protected override void SubscribeAdditional()
-    {
-        var listenedClientQueue = RedisSubscriber.Subscribe(new RedisChannel(ClientStreamAddress, RedisChannel.PatternMode.Literal));
-        listenedClientQueue.OnMessage(ProcessChannelMessage);
-
-        base.SubscribeAdditional();
     }
 }

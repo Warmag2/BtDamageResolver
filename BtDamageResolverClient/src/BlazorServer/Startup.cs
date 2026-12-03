@@ -1,10 +1,8 @@
 using System;
 using System.IO;
-using System.Text.Json;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Compression;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories;
 using Faemiyah.BtDamageResolver.Api.Constants;
-using Faemiyah.BtDamageResolver.Api.Entities.Interfaces;
 using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
 using Faemiyah.BtDamageResolver.Client.BlazorServer.Communication;
 using Faemiyah.BtDamageResolver.Client.BlazorServer.Logic;
@@ -19,8 +17,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
+using StackExchange.Redis;
 
 namespace Faemiyah.BtDamageResolver.Client.BlazorServer;
 
@@ -82,25 +79,22 @@ public class Startup
         });
 
         services.ConfigureJsonSerializerOptions();
-        services.AddSingleton<IEntityRepository<Ammo, string>>(GetRedisEntityRepository<Ammo>);
-        services.AddSingleton<IEntityRepository<ArcDiagram, string>>(GetRedisEntityRepository<ArcDiagram>);
-        services.AddSingleton<IEntityRepository<ClusterTable, string>>(GetRedisEntityRepository<ClusterTable>);
-        services.AddSingleton<IEntityRepository<CriticalDamageTable, string>>(GetRedisEntityRepository<CriticalDamageTable>);
-        services.AddSingleton<IEntityRepository<GameEntry, string>>(GetRedisEntityRepository<GameEntry>);
-        services.AddSingleton<IEntityRepository<PaperDoll, string>>(GetRedisEntityRepository<PaperDoll>);
-        services.AddSingleton<IEntityRepository<Unit, string>>(GetRedisEntityRepository<Unit>);
-        services.AddSingleton<IEntityRepository<Weapon, string>>(GetRedisEntityRepository<Weapon>);
+        services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(
+            Configuration.GetConnectionString(Settings.RedisConnectionStringName)
+                ?? throw new InvalidOperationException($"No '{Settings.RedisConnectionStringName}' connection string configured.")));
+        services.AddSingleton<IEntityRepository<Ammo, string>, RedisEntityRepository<Ammo>>();
+        services.AddSingleton<IEntityRepository<ArcDiagram, string>, RedisEntityRepository<ArcDiagram>>();
+        services.AddSingleton<IEntityRepository<ClusterTable, string>, RedisEntityRepository<ClusterTable>>();
+        services.AddSingleton<IEntityRepository<CriticalDamageTable, string>, RedisEntityRepository<CriticalDamageTable>>();
+        services.AddSingleton<IEntityRepository<GameEntry, string>, RedisEntityRepository<GameEntry>>();
+        services.AddSingleton<IEntityRepository<PaperDoll, string>, RedisEntityRepository<PaperDoll>>();
+        services.AddSingleton<IEntityRepository<Unit, string>, RedisEntityRepository<Unit>>();
+        services.AddSingleton<IEntityRepository<Weapon, string>, RedisEntityRepository<Weapon>>();
         services.AddSingleton<CommonData>();
         services.AddSingleton<DataHelper>();
         services.AddScoped<LocalStorage>();
         services.AddScoped<ClientMessageDispatcher>();
-        services.AddScoped(serviceProvider => new ResolverCommunicator(
-            serviceProvider.GetRequiredService<ILogger<ResolverCommunicator>>(),
-            Configuration.GetConnectionString(Settings.RedisConnectionStringName)
-                ?? throw new InvalidOperationException($"No '{Settings.RedisConnectionStringName}' connection string configured."),
-            serviceProvider.GetRequiredService<IOptions<JsonSerializerOptions>>(),
-            serviceProvider.GetRequiredService<DataHelper>(),
-            serviceProvider.GetRequiredService<ClientMessageDispatcher>()));
+        services.AddScoped<ResolverCommunicator>();
         services.AddScoped<UserStateController>();
     }
 
@@ -134,18 +128,5 @@ public class Startup
             endpoints.MapBlazorHub();
             endpoints.MapFallbackToPage("/_Host");
         });
-    }
-
-    private RedisEntityRepository<TType> GetRedisEntityRepository<TType>(IServiceProvider serviceProvider)
-        where TType : class, IEntity<string>
-    {
-        var connectionString = Configuration.GetConnectionString(Settings.RedisConnectionStringName);
-
-        if (!string.IsNullOrEmpty(connectionString))
-        {
-            return new RedisEntityRepository<TType>(serviceProvider.GetService<ILogger<RedisEntityRepository<TType>>>(), serviceProvider.GetService<IOptions<JsonSerializerOptions>>(), connectionString);
-        }
-
-        throw new InvalidOperationException($"No 'Redis' connection string configured for entity repository of type {typeof(TType)}.");
     }
 }

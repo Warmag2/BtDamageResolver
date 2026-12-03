@@ -13,6 +13,7 @@ using Faemiyah.BtDamageResolver.Api.Entities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Orleans;
+using StackExchange.Redis;
 
 namespace Faemiyah.BtDamageResolver.Services;
 
@@ -30,10 +31,10 @@ public class ServerCommunicator : RedisServerCommunicator
     /// </summary>
     /// <param name="logger">The logging interface.</param>
     /// <param name="jsonSerializerOptions">JSON serializer options.</param>
-    /// <param name="connectionString">The Redis connection string.</param>
+    /// <param name="connectionMultiplexer">The shared Redis connection multiplexer.</param>
     /// <param name="dataHelper">The data compression helper.</param>
     /// <param name="grainFactory">The grain factory.</param>
-    public ServerCommunicator(ILogger<ServerCommunicator> logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, string connectionString, DataHelper dataHelper, IGrainFactory grainFactory) : base(logger, jsonSerializerOptions, connectionString, dataHelper)
+    public ServerCommunicator(ILogger<ServerCommunicator> logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, IConnectionMultiplexer connectionMultiplexer, DataHelper dataHelper, IGrainFactory grainFactory) : base(logger, jsonSerializerOptions, connectionMultiplexer, dataHelper)
     {
         _logger = logger;
         _dataHelper = dataHelper;

@@ -10,6 +10,7 @@ using Faemiyah.BtDamageResolver.Api.Entities;
 using Faemiyah.BtDamageResolver.Api.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using StackExchange.Redis;
 
 namespace Faemiyah.BtDamageResolver.Client.BlazorServer.Communication;
 
@@ -21,7 +22,7 @@ public class ResolverCommunicator : IDisposable
     private readonly ILogger<ResolverCommunicator> _logger;
     private readonly IOptions<JsonSerializerOptions> _jsonSerializerOptions;
     private readonly DataHelper _dataHelper;
-    private readonly string _connectionString;
+    private readonly IConnectionMultiplexer _connectionMultiplexer;
     private readonly ClientMessageDispatcher _dispatcher;
 
     private string _playerName;
@@ -34,15 +35,15 @@ public class ResolverCommunicator : IDisposable
     /// Initializes a new instance of the <see cref="ResolverCommunicator"/> class.
     /// </summary>
     /// <param name="logger">The logging interface.</param>
-    /// <param name="connectionString">The Redis connection string.</param>
+    /// <param name="connectionMultiplexer">The shared Redis connection multiplexer.</param>
     /// <param name="jsonSerializerOptions">The JSON serializer options.</param>
     /// <param name="dataHelper">The data compression helper.</param>
     /// <param name="dispatcher">The in-process dispatcher delivering events to the circuit.</param>
-    public ResolverCommunicator(ILogger<ResolverCommunicator> logger, string connectionString, IOptions<JsonSerializerOptions> jsonSerializerOptions, DataHelper dataHelper, ClientMessageDispatcher dispatcher)
+    public ResolverCommunicator(ILogger<ResolverCommunicator> logger, IConnectionMultiplexer connectionMultiplexer, IOptions<JsonSerializerOptions> jsonSerializerOptions, DataHelper dataHelper, ClientMessageDispatcher dispatcher)
     {
         _logger = logger;
         _jsonSerializerOptions = jsonSerializerOptions;
-        _connectionString = connectionString;
+        _connectionMultiplexer = connectionMultiplexer;
         _dataHelper = dataHelper;
         _dispatcher = dispatcher;
     }
@@ -376,7 +377,7 @@ public class ResolverCommunicator : IDisposable
     private void Reset()
     {
         TeardownCommunicator();
-        _clientToServerCommunicator = new ClientCommunicator(_logger, _jsonSerializerOptions, _connectionString, _dataHelper, _dispatcher, _playerName, _clientId);
+        _clientToServerCommunicator = new ClientCommunicator(_logger, _jsonSerializerOptions, _connectionMultiplexer, _dataHelper, _dispatcher, _playerName, _clientId);
     }
 
     /// <summary>

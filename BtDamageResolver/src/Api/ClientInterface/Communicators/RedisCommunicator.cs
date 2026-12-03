@@ -49,51 +49,25 @@ public abstract class RedisCommunicator : IDisposable
     /// </summary>
     protected readonly DataHelper DataHelper;
 
-    /// <summary>
-    /// The Redis subscriber.
-    /// </summary>
-    protected ISubscriber RedisSubscriber;
-
-    private readonly string _connectionString;
-    private readonly RedisChannel _listenTarget;
-    private ChannelMessageQueue _listenedMessageQueue;
-    private ConnectionMultiplexer _redisConnectionMultiplexer;
+    private readonly List<ChannelMessageQueue> _listenedMessageQueues = [];
+    private readonly ISubscriber _redisSubscriber;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RedisCommunicator"/> class.
     /// </summary>
     /// <param name="logger">The logging interface.</param>
     /// <param name="jsonSerializerOptions">JSON serializer options.</param>
-    /// <param name="connectionString">The server connection string.</param>
+    /// <param name="connectionMultiplexer">The shared Redis connection multiplexer. It is owned by the caller and not disposed by this communicator.</param>
     /// <param name="dataHelper">The data compression helper.</param>
     /// <param name="listenTarget">The target channel to listen to.</param>
-    protected RedisCommunicator(ILogger logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, string connectionString, DataHelper dataHelper, string listenTarget)
+    protected RedisCommunicator(ILogger logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, IConnectionMultiplexer connectionMultiplexer, DataHelper dataHelper, string listenTarget)
     {
         Logger = logger;
         JsonSerializerOptions = jsonSerializerOptions.Value;
-        _connectionString = connectionString;
         DataHelper = dataHelper;
-        _listenTarget = new RedisChannel(listenTarget, RedisChannel.PatternMode.Literal);
+        _redisSubscriber = connectionMultiplexer.GetSubscriber();
 
-        Start();
-    }
-
-    /// <summary>
-    /// Initialize.
-    /// </summary>
-    public void Start()
-    {
-        _redisConnectionMultiplexer = ConnectionMultiplexer.Connect(_connectionString);
-        Subscribe();
-    }
-
-    /// <summary>
-    /// Uninitialize.
-    /// </summary>
-    public void Stop()
-    {
-        Unsubscribe();
-        _redisConnectionMultiplexer.CloseAsync();
+        Listen(listenTarget);
     }
 
     /// <summary>
@@ -106,10 +80,18 @@ public abstract class RedisCommunicator : IDisposable
     protected abstract Task RunProcessorMethod(Envelope envelope);
 
     /// <summary>
-    /// Additional subscriptions.
+    /// Starts listening to a channel.
     /// </summary>
-    protected virtual void SubscribeAdditional()
+    /// <param name="channel">The channel to listen to.</param>
+    /// <remarks>
+    /// The connection multiplexer reconnects and resubscribes automatically after a connection failure, so subscriptions must not be retried manually.
+    /// Retrying would register the handlers again and deliver each message twice.
+    /// </remarks>
+    protected void Listen(string channel)
     {
+        var listenedMessageQueue = _redisSubscriber.Subscribe(new RedisChannel(channel, RedisChannel.PatternMode.Literal));
+        listenedMessageQueue.OnMessage(ProcessChannelMessage);
+        _listenedMessageQueues.Add(listenedMessageQueue);
     }
 
     /// <summary>
@@ -148,7 +130,7 @@ public abstract class RedisCommunicator : IDisposable
     private void PublishToChannel(string target, string serializedEnvelope)
     {
         var channel = new RedisChannel(target, RedisChannel.PatternMode.Literal);
-        RedisSubscriber.Publish(channel, serializedEnvelope, CommandFlags.FireAndForget);
+        _redisSubscriber.Publish(channel, serializedEnvelope, CommandFlags.FireAndForget);
     }
 
     /// <summary>
@@ -179,21 +161,6 @@ public abstract class RedisCommunicator : IDisposable
     }
 
     /// <summary>
-    /// Subscribe to the necessary communication endpoints.
-    /// </summary>
-    /// <remarks>
-    /// The connection multiplexer reconnects and resubscribes automatically after a connection failure, so subscriptions must not be retried manually.
-    /// Retrying would register the handlers again and deliver each message twice.
-    /// </remarks>
-    private void Subscribe()
-    {
-        RedisSubscriber = _redisConnectionMultiplexer.GetSubscriber();
-        _listenedMessageQueue = RedisSubscriber.Subscribe(_listenTarget);
-        _listenedMessageQueue.OnMessage(ProcessChannelMessage);
-        SubscribeAdditional();
-    }
-
-    /// <summary>
     /// Deserializes and processes a single channel message, logging any unhandled exception.
     /// </summary>
     /// <param name="channelMessage">The raw channel message.</param>
@@ -216,17 +183,6 @@ public abstract class RedisCommunicator : IDisposable
         }
     }
 
-    /// <summary>
-    /// Unsubscribe from the necessary communication endpoints.
-    /// </summary>
-    private void Unsubscribe()
-    {
-        RedisSubscriber.UnsubscribeAll();
-        _listenedMessageQueue.Unsubscribe();
-        _listenedMessageQueue = null;
-        RedisSubscriber = null;
-    }
-
     /// <inheritdoc />
     public void Dispose()
     {
@@ -235,9 +191,12 @@ public abstract class RedisCommunicator : IDisposable
     }
 
     /// <summary>
-    /// Releases the Redis resources held by this communicator.
+    /// Stops listening to the channels of this communicator.
     /// </summary>
     /// <param name="disposing"><c>true</c> when called from <see cref="Dispose()"/>.</param>
+    /// <remarks>
+    /// The connection multiplexer is shared, so only the queues of this communicator are unsubscribed and the multiplexer is left open.
+    /// </remarks>
     protected virtual void Dispose(bool disposing)
     {
         if (!disposing)
@@ -245,11 +204,11 @@ public abstract class RedisCommunicator : IDisposable
             return;
         }
 
-        _listenedMessageQueue?.Unsubscribe();
-        _listenedMessageQueue = null;
-        RedisSubscriber?.UnsubscribeAll();
-        RedisSubscriber = null;
-        _redisConnectionMultiplexer?.Dispose();
-        _redisConnectionMultiplexer = null;
+        foreach (var listenedMessageQueue in _listenedMessageQueues)
+        {
+            listenedMessageQueue.Unsubscribe();
+        }
+
+        _listenedMessageQueues.Clear();
     }
 }
