@@ -1,0 +1,234 @@
+﻿@inherits BaseFaemiyahComponent
+@implements IAsyncDisposable
+@page "/"
+@using Faemiyah.BtDamageResolver.Api.ClientInterface.Compression;
+@using Faemiyah.BtDamageResolver.Api.ClientInterface.Events
+@using Faemiyah.BtDamageResolver.Api.Constants
+@using Faemiyah.BtDamageResolver.Api.Entities
+@using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities
+@using Faemiyah.BtDamageResolver.Api.Options
+@using Faemiyah.BtDamageResolver.Client.Logic
+@using Faemiyah.BtDamageResolver.Client.Communication
+@inject CommonData _commonData
+@inject DataHelper _dataHelper
+@inject LocalStorage _localStorage
+@inject NavigationManager _navigationManager
+@inject ResolverCommunicator _resolverCommunicator
+@inject ClientMessageDispatcher _dispatcher
+@inject UserStateController _userStateController
+
+<div class="resolver_div_errormessage">
+    <verbatim>
+        @_errorMessage
+    </verbatim>
+</div>
+
+@if (!_userStateController.IsConnectedToGame)
+{
+    <FormServer @key="_userStateController.PlayerName"></FormServer>
+}
+
+<ContainerTabSelector Enabled="@_userStateController.IsConnectedToGame" SelectedTab="@_selectedTab" OnTabSelected="@SelectTab">
+    <ContainerTabItem Name="Data" />
+    <ContainerTabItem Name="Dashboard" />
+    <ContainerTabItem Name="AllUnits" />
+    <ContainerTabItem Name="DamageReports" />
+    <ContainerTabItem Name="Options" />
+    <ContainerTabButton AlignRight="true" OnClick="@LeaveGame">X</ContainerTabButton>
+</ContainerTabSelector>
+
+<ContainerTab Enabled="@_userStateController.IsConnectedToGame" TabIdentity="Data" TabSelection="@_selectedTab">
+    <FormData />
+</ContainerTab>
+
+<ContainerTab Enabled="@_userStateController.IsConnectedToGame" TabIdentity="Dashboard" TabSelection="@_selectedTab">
+    <FormGameState @key=@($"{_userStateController.IsConnectedToGame}_{_userStateController.GameState?.TurnTimeStamp}") />
+</ContainerTab>
+
+<ContainerTab Enabled="@_userStateController.IsConnectedToGame" TabIdentity="AllUnits" TabSelection="@_selectedTab">
+    <ComponentGameState @key=@_userStateController.IsConnectedToGame />
+</ContainerTab>
+
+<ContainerTab Enabled="@_userStateController.IsConnectedToGame" TabIdentity="DamageReports" TabSelection="@_selectedTab">
+    <FormDamageReports @key=@($"{_userStateController.IsConnectedToGame}") OnlyNewest="false" />
+</ContainerTab>
+
+<ContainerTab Enabled="@_userStateController.IsConnectedToGame" TabIdentity="Options" TabSelection="@_selectedTab">
+    <FormOptions @key=@($"{_userStateController.IsConnectedToGame}_{_userStateController.PlayerOptions?.TimeStamp}_{_userStateController.GameOptions?.TimeStamp}") />
+</ContainerTab>
+
+<!-- This is here because we only want exactly one /-->
+<div id="resolver_tooltip_paperdoll" class="resolver_div_tooltip" style="position: absolute; display: none;"></div>
+
+@code
+{
+    private string _selectedTab = "Dashboard";
+    private string _errorMessage;
+
+    protected override void OnInitialized()
+    {
+        _dispatcher.On(EventNames.ConnectionResponse, async (connectionResponseData) =>
+        {
+            var connectionResponse = _dataHelper.Unpack<ConnectionResponse>(connectionResponseData);
+
+            // If we have disconnected from a game, clear damage reports and game options
+            // to make sure user state agrees with server and visuals.
+            // Server will send a gamestate update that will set our game state later.
+            if (connectionResponse.GameId == null)
+            {
+                _userStateController.DamageReportContainer.Clear();
+                _userStateController.NotifyDamageReportsChanged();
+            }
+
+            if (connectionResponse.IsConnected)
+            {
+                _userStateController.IsConnectedToServer = true;
+                _userStateController.PlayerName = connectionResponse.PlayerId;
+
+                // Only connection responses that answer a login carry a token. Game join/leave responses
+                // carry an empty token and must not overwrite the stored credentials for this session.
+                if (connectionResponse.AuthenticationToken != Guid.Empty)
+                {
+                    _resolverCommunicator.SetAuthenticationToken(connectionResponse.AuthenticationToken);
+                    await _localStorage.SetUserCredentials(new Credentials { Name = connectionResponse.PlayerId, AuthenticationToken = connectionResponse.AuthenticationToken });
+                }
+            }
+            else
+            {
+                // Failure to connect should reset everything
+                _resolverCommunicator.SetAuthenticationToken(Guid.Empty);
+                _resolverCommunicator.StopListening();
+                _userStateController.IsConnectedToServer = false;
+                _userStateController.GameOptions = null;
+                _userStateController.GameState = null;
+                _userStateController.PlayerName = null;
+                _userStateController.PlayerOptions = null;
+                await _localStorage.RemoveUserCredentials();
+            }
+
+            InvokeStateChange();
+        });
+
+        _dispatcher.On(EventNames.DamageReports, damageReportData =>
+        {
+            _userStateController.DamageReportContainer.AddRange(_dataHelper.Unpack<List<DamageReport>>(damageReportData));
+            _userStateController.NotifyDamageReportsChanged();
+            return Task.CompletedTask;
+        });
+
+        _dispatcher.On(EventNames.ErrorMessage, errorMessage =>
+        {
+            var errorEvent = _dataHelper.Unpack<ClientErrorEvent>(errorMessage);
+            _errorMessage = errorEvent.ErrorMessage;
+            _userStateController.InvalidUnitIds = errorEvent.InvalidUnitIds;
+            InvokeStateChange();
+            return Task.CompletedTask;
+        });
+
+        _dispatcher.On(EventNames.GameEntries, gameEntries =>
+        {
+            _userStateController.GameEntries = _dataHelper.Unpack<List<GameEntry>>(gameEntries).ToDictionary(g => g.GetName(), g => g);
+            InvokeStateChange();
+            return Task.CompletedTask;
+        });
+
+        _dispatcher.On(EventNames.GameOptions, gameOptionsData =>
+        {
+            _userStateController.GameOptions = _dataHelper.Unpack<GameOptions>(gameOptionsData);
+            InvokeStateChange();
+            return Task.CompletedTask;
+        });
+
+        _dispatcher.On(EventNames.GameState, gameStateData =>
+        {
+            _userStateController.GameState = _dataHelper.Unpack<GameState>(gameStateData);
+            InvokeStateChange();
+            return Task.CompletedTask;
+        });
+
+        _dispatcher.On(EventNames.PlayerOptions, playerOptionsData =>
+        {
+            _userStateController.PlayerOptions = _dataHelper.Unpack<PlayerOptions>(playerOptionsData);
+            InvokeStateChange();
+            return Task.CompletedTask;
+        });
+
+        _dispatcher.On(EventNames.TargetNumbers, targetNumberUpdateData =>
+        {
+            _userStateController.RecordTargetNumberUpdates(_dataHelper.Unpack<List<TargetNumberUpdate>>(targetNumberUpdateData));
+            // Not necessary to invoke state change on target number data
+            return Task.CompletedTask;
+        });
+
+        _userStateController.OnPlayerStateUpdated += SendPlayerState;
+        _userStateController.OnGameOptionsUpdated += SendGameOptions;
+        _userStateController.OnPlayerOptionsUpdated += SendPlayerOptions;
+        _userStateController.OnDamageInstanceRequested += SendDamageInstance;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _resolverCommunicator.SetClientId(await _localStorage.GetClientId());
+
+            var credentials = await _localStorage.GetUserCredentials();
+
+            if (credentials != null)
+            {
+                _resolverCommunicator.Connect(credentials);
+            }
+        }
+    }
+
+    private void SendDamageInstance()
+    {
+        _resolverCommunicator.SendDamageInstance(_userStateController.DamageInstance);
+    }
+
+    private void SendPlayerState()
+    {
+        _resolverCommunicator.SendPlayerState(_userStateController.PlayerState);
+    }
+
+    private void SendGameOptions()
+    {
+        _resolverCommunicator.SendGameOptions(_userStateController.GameOptions);
+    }
+
+    private void SendPlayerOptions()
+    {
+        _resolverCommunicator.SendPlayerOptions(_userStateController.PlayerOptions);
+    }
+
+    private void SelectTab(string input)
+    {
+        _selectedTab = input;
+    }
+
+    private void LeaveGame()
+    {
+        _resolverCommunicator.LeaveGame();
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _userStateController.OnPlayerStateUpdated -= SendPlayerState;
+        _userStateController.OnGameOptionsUpdated -= SendGameOptions;
+        _userStateController.OnPlayerOptionsUpdated -= SendPlayerOptions;
+        _userStateController.OnDamageInstanceRequested -= SendDamageInstance;
+
+        _dispatcher.Off(EventNames.ConnectionResponse);
+        _dispatcher.Off(EventNames.DamageReports);
+        _dispatcher.Off(EventNames.ErrorMessage);
+        _dispatcher.Off(EventNames.GameEntries);
+        _dispatcher.Off(EventNames.GameOptions);
+        _dispatcher.Off(EventNames.GameState);
+        _dispatcher.Off(EventNames.PlayerOptions);
+        _dispatcher.Off(EventNames.TargetNumbers);
+
+        _resolverCommunicator?.Dispose();
+
+        return ValueTask.CompletedTask;
+    }
+}

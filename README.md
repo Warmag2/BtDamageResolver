@@ -108,8 +108,8 @@ Normal docker prune methods should work once the system has been shut down. If y
 
 **Do note that the above will delete absolutely all dangling content in your docker environment.** All dangling images, networks, volumes etc. Only use it if you have nothing in your docker you want to spare. It is included only because I want this to be usable by someone who doesn't know anything about docker and has only installed it to run BtDamageResolver.
 
-### Using the Nugets (Api and CompressionLZMA)
+### Using the Api NuGet
 
 Building the project from the docker files creates a build container with the newest nugets and builds the client in that container, so as a regular user, it is not necessary to care about this.
 
-In other words, the nugets are only necessary if you want to make your own client or work on developing the existing client. Compiling the BtDamageResolver project produces them. You can also run `build_producenugets.bat` which copies them into `\CustomNugets` in repository root.
+In other words, the Api NuGet is only necessary if you want to make your own client or work on developing the existing client. Compiling the BtDamageResolver project produces it. You can also run `build_producenugets.bat` which copies it into `\CustomNugets` in repository root.

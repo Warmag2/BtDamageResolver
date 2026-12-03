@@ -87,6 +87,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Eliminated a broadcast storm: editing a combobox no longer triggers a full gamestate update per-keystroke.
 - MathExpression parse results are now cached when possible.
 - Removed Serilog in favour of the built-in Microsoft.Extensions.Logging.
+- Removed the LZMA compression provider and the in-repository CompressionLzma library. Brotli is the only supported provider and the default.
 
 ### Fixed
 

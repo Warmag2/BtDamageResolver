@@ -1,14 +1,13 @@
 <Solution>
   <Folder Name="/Tests/">
-    <Project Path="tests/CompressionTesterApp/CompressionTesterApp.csproj" />
-    <Project Path="tests/Tests/Tests.csproj" />
+    <Project Path="tests/BtDamageResolver.UnitTests/BtDamageResolver.UnitTests.csproj" />
   </Folder>
-  <Project Path="src/ActorInterfaces/ActorInterfaces.csproj" />
-  <Project Path="src/Actors/Actors.csproj" />
-  <Project Path="src/Api/Api.csproj" />
-  <Project Path="src/ServiceInterfaces/ServiceInterfaces.csproj" />
-  <Project Path="src/Services/Services.csproj" />
-  <Project Path="src/Silo/Silo.csproj" />
-  <Project Path="tools/DataExporter/DataExporter.csproj" />
-  <Project Path="tools/DataImporter/DataImporter.csproj" />
+  <Project Path="src/BtDamageResolver.Actors.Abstractions/BtDamageResolver.Actors.Abstractions.csproj" />
+  <Project Path="src/BtDamageResolver.Actors/BtDamageResolver.Actors.csproj" />
+  <Project Path="src/BtDamageResolver.Api/BtDamageResolver.Api.csproj" />
+  <Project Path="src/BtDamageResolver.Server/BtDamageResolver.Server.csproj" />
+  <Project Path="src/BtDamageResolver.Services.Abstractions/BtDamageResolver.Services.Abstractions.csproj" />
+  <Project Path="src/BtDamageResolver.Services/BtDamageResolver.Services.csproj" />
+  <Project Path="tools/BtDamageResolver.DataExporter/BtDamageResolver.DataExporter.csproj" />
+  <Project Path="tools/BtDamageResolver.DataImporter/BtDamageResolver.DataImporter.csproj" />
 </Solution>

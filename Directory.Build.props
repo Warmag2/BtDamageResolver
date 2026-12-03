@@ -1,14 +1,21 @@
 ﻿<Project>
 
   <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Faemiyah.$(MSBuildProjectName)</AssemblyName>
+    <RootNamespace>Faemiyah.$(MSBuildProjectName)</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Product metadata">
     <Authors>Warma</Authors>
     <Company>Faemiyah</Company>
     <Product>BtDamageResolver</Product>
     <Copyright>Faemiyah 2020-2026</Copyright>
     <RepositoryUrl>https://github.com/Warmag2/BtDamageResolver</RepositoryUrl>
     <PackageProjectUrl>https://github.com/Warmag2/BtDamageResolver</PackageProjectUrl>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>

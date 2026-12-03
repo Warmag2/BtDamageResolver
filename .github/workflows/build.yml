@@ -1,7 +1,7 @@
 name: Build and test
 
 # Minimal CI: builds the self-contained server solution and runs the test project.
-# The BlazorServer client is intentionally excluded because it consumes the Api/Common
+# The Blazor client is intentionally excluded because it consumes the Api/Common
 # packages from the local CustomNugets feed produced by the build pipeline, which is not
 # available on a clean CI runner.
 
@@ -31,4 +31,4 @@ jobs:
         run: dotnet build BtDamageResolver/BTDamageResolver.slnx --configuration Release --no-restore
 
       - name: Test
-        run: dotnet test BtDamageResolver/tests/Tests/Tests.csproj --configuration Release --no-build
+        run: dotnet test BtDamageResolver/tests/BtDamageResolver.UnitTests/BtDamageResolver.UnitTests.csproj --configuration Release --no-build
