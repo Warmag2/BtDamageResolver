@@ -27,7 +27,7 @@ public class ResolverCommunicator : IDisposable
     private string _playerName;
     private Guid _authenticationToken;
     private Guid _clientId;
-    private ClientToServerCommunicator _clientToServerCommunicator;
+    private ClientCommunicator _clientToServerCommunicator;
     private bool disposed;
 
     /// <summary>
@@ -376,7 +376,18 @@ public class ResolverCommunicator : IDisposable
     private void Reset()
     {
         TeardownCommunicator();
-        _clientToServerCommunicator = new ClientToServerCommunicator(_logger, _jsonSerializerOptions, _connectionString, _dataHelper, _dispatcher, _playerName);
+        _clientToServerCommunicator = new ClientCommunicator(_logger, _jsonSerializerOptions, _connectionString, _dataHelper, _dispatcher, _playerName, _clientId);
+    }
+
+    /// <summary>
+    /// Stops listening to the player channel after a failed connection or a disconnection.
+    /// </summary>
+    /// <remarks>
+    /// The player channel is subscribed before the server checks the credentials, so a failed login must not leave it open.
+    /// </remarks>
+    public void StopListening()
+    {
+        TeardownCommunicator();
     }
 
     /// <summary>

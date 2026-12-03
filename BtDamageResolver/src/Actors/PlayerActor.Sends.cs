@@ -64,7 +64,8 @@ public partial class PlayerActor
 
         foreach (var unit in playerState.UnitEntries)
         {
-            var validationResult = unit.Validate();
+            // Game options do not affect validation
+            var validationResult = _logicUnitFactory.CreateFrom(new GameOptions(), unit).Validate();
 
             if (!validationResult.IsValid)
             {
@@ -132,6 +133,17 @@ public partial class PlayerActor
         if (!await CheckAuthentication(authenticationToken))
         {
             return false;
+        }
+
+        if (playerOptions.TimeStamp <= _playerActorState.State.Options.TimeStamp)
+        {
+            _logger.LogInformation(
+                "Discarding player options for player {PlayerId}. Timestamp {StampEvent} is not newer than existing timestamp {StampState}.",
+                this.GetPrimaryKeyString(),
+                playerOptions.TimeStamp,
+                _playerActorState.State.Options.TimeStamp);
+
+            return true;
         }
 
         _playerActorState.State.Options = playerOptions;

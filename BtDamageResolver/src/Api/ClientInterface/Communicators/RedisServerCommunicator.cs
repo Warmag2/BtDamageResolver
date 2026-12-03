@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Compression;
@@ -12,16 +13,16 @@ namespace Faemiyah.BtDamageResolver.Api.ClientInterface.Communicators;
 /// <summary>
 /// Redis implementation of BtDamageResolver server-to-client communicator.
 /// </summary>
-public abstract class RedisServerToClientCommunicator : RedisCommunicator, IServerToClientCommunicator
+public abstract class RedisServerCommunicator : RedisCommunicator, IServerCommunicator
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="RedisServerToClientCommunicator"/> class.
+    /// Initializes a new instance of the <see cref="RedisServerCommunicator"/> class.
     /// </summary>
     /// <param name="logger">The logging interface.</param>
     /// <param name="jsonSerializerOptions">JSON serializer options.</param>
     /// <param name="connectionString">The connection string for Redis.</param>
     /// <param name="dataHelper">The data compression helper.</param>
-    protected RedisServerToClientCommunicator(ILogger logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, string connectionString, DataHelper dataHelper) : base(logger, jsonSerializerOptions, connectionString, dataHelper, ServerStreamAddress)
+    protected RedisServerCommunicator(ILogger logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, string connectionString, DataHelper dataHelper) : base(logger, jsonSerializerOptions, connectionString, dataHelper, ServerStreamAddress)
     {
     }
 
@@ -31,7 +32,7 @@ public abstract class RedisServerToClientCommunicator : RedisCommunicator, IServ
     {
         var envelope = new Envelope(envelopeType, DataHelper.Pack(data));
 
-        SendSingle(clientName, envelope);
+        SendSingle(GetPlayerStreamAddress(clientName), envelope);
     }
 
     /// <inheritdoc />
@@ -46,7 +47,7 @@ public abstract class RedisServerToClientCommunicator : RedisCommunicator, IServ
         where TType : class
     {
         var envelope = new Envelope(envelopeType, DataHelper.Pack(data));
-        SendEnvelopeToMany(clientNames, envelope);
+        SendEnvelopeToMany(clientNames.Select(GetPlayerStreamAddress), envelope);
     }
 
     /// <inheritdoc />
@@ -95,7 +96,30 @@ public abstract class RedisServerToClientCommunicator : RedisCommunicator, IServ
     public abstract Task<bool> HandleSendPlayerStateRequest(byte[] sendPlayerStateRequest, Guid correlationId);
 
     /// <inheritdoc />
-    protected override async Task RunProcessorMethod(Envelope envelope)
+    /// <remarks>
+    /// Requests are not awaited, so that a long-running request (e.g. a fire event) does not block requests from other
+    /// players and games. Grains still process their calls one at a time, and order-sensitive updates are guarded by timestamps.
+    /// </remarks>
+    protected override Task RunProcessorMethod(Envelope envelope)
+    {
+        _ = DispatchRequestAndLog(envelope);
+
+        return Task.CompletedTask;
+    }
+
+    private async Task DispatchRequestAndLog(Envelope envelope)
+    {
+        try
+        {
+            await DispatchRequest(envelope).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Unhandled exception while processing request of type {RequestType}.", envelope.Type);
+        }
+    }
+
+    private async Task DispatchRequest(Envelope envelope)
     {
         switch (envelope.Type)
         {

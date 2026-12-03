@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Communicators;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Compression;
 using Faemiyah.BtDamageResolver.Api.Constants;
+using Faemiyah.BtDamageResolver.Api.Entities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -12,12 +13,13 @@ namespace Faemiyah.BtDamageResolver.Client.BlazorServer.Communication;
 /// <summary>
 /// A Redis implementation of client-to-server communicator.
 /// </summary>
-public class ClientToServerCommunicator : RedisClientToServerCommunicator
+public class ClientCommunicator : RedisClientCommunicator
 {
+    private readonly Guid _clientId;
     private readonly ClientMessageDispatcher _dispatcher;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="ClientToServerCommunicator"/> class.
+    /// Initializes a new instance of the <see cref="ClientCommunicator"/> class.
     /// </summary>
     /// <param name="logger">The logging interface.</param>
     /// <param name="jsonSerializerOptions">The JSON serializer settings.</param>
@@ -25,14 +27,24 @@ public class ClientToServerCommunicator : RedisClientToServerCommunicator
     /// <param name="dataHelper">The data compression helper.</param>
     /// <param name="dispatcher">The in-process dispatcher delivering events to the circuit.</param>
     /// <param name="playerId">The player ID.</param>
-    public ClientToServerCommunicator(ILogger logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, string connectionString, DataHelper dataHelper, ClientMessageDispatcher dispatcher, string playerId) : base(logger, jsonSerializerOptions, connectionString, dataHelper, playerId)
+    /// <param name="clientId">The id of this browser session.</param>
+    public ClientCommunicator(ILogger logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, string connectionString, DataHelper dataHelper, ClientMessageDispatcher dispatcher, string playerId, Guid clientId) : base(logger, jsonSerializerOptions, connectionString, dataHelper, playerId)
     {
+        _clientId = clientId;
         _dispatcher = dispatcher;
     }
 
     /// <inheritdoc />
     public override async Task<bool> HandleConnectionResponse(byte[] connectionResponse, Guid correlationId)
     {
+        // All browser sessions of a player share the player channel, so drop responses addressed to other sessions
+        var clientId = DataHelper.Unpack<ConnectionResponse>(connectionResponse).ClientId;
+
+        if (clientId.HasValue && clientId.Value != _clientId)
+        {
+            return true;
+        }
+
         await _dispatcher.DispatchAsync(EventNames.ConnectionResponse, connectionResponse);
 
         return true;

@@ -9,6 +9,7 @@ using Faemiyah.BtDamageResolver.Api.ClientInterface.Communicators;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Compression;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Requests;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Requests.Prototypes;
+using Faemiyah.BtDamageResolver.Api.Entities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Orleans;
@@ -18,21 +19,21 @@ namespace Faemiyah.BtDamageResolver.Services;
 /// <summary>
 /// A Redis-based server-to-client communicator.
 /// </summary>
-public class ServerToClientCommunicator : RedisServerToClientCommunicator
+public class ServerCommunicator : RedisServerCommunicator
 {
-    private readonly ILogger<ServerToClientCommunicator> _logger;
+    private readonly ILogger<ServerCommunicator> _logger;
     private readonly DataHelper _dataHelper;
     private readonly IGrainFactory _grainFactory;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="ServerToClientCommunicator"/> class.
+    /// Initializes a new instance of the <see cref="ServerCommunicator"/> class.
     /// </summary>
     /// <param name="logger">The logging interface.</param>
     /// <param name="jsonSerializerOptions">JSON serializer options.</param>
     /// <param name="connectionString">The Redis connection string.</param>
     /// <param name="dataHelper">The data compression helper.</param>
     /// <param name="grainFactory">The grain factory.</param>
-    public ServerToClientCommunicator(ILogger<ServerToClientCommunicator> logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, string connectionString, DataHelper dataHelper, IGrainFactory grainFactory) : base(logger, jsonSerializerOptions, connectionString, dataHelper)
+    public ServerCommunicator(ILogger<ServerCommunicator> logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, string connectionString, DataHelper dataHelper, IGrainFactory grainFactory) : base(logger, jsonSerializerOptions, connectionString, dataHelper)
     {
         _logger = logger;
         _dataHelper = dataHelper;
@@ -43,7 +44,7 @@ public class ServerToClientCommunicator : RedisServerToClientCommunicator
     public override async Task<bool> HandleConnectRequest(byte[] connectRequest, Guid correlationId)
     {
         var unpackedConnectRequest = _dataHelper.Unpack<ConnectRequest>(connectRequest);
-        var (connectResult, connectValidationResult) = ValidateObject(unpackedConnectRequest);
+        var (connectResult, connectValidationResult) = ValidateCredentials(unpackedConnectRequest.Credentials);
 
         if (!connectResult)
         {
@@ -54,7 +55,7 @@ public class ServerToClientCommunicator : RedisServerToClientCommunicator
 
         if (unpackedConnectRequest.Credentials.AuthenticationToken.HasValue)
         {
-            if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedConnectRequest.Credentials.Name).Connect(unpackedConnectRequest.Credentials.AuthenticationToken.Value))
+            if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedConnectRequest.Credentials.Name).Connect(unpackedConnectRequest.Credentials.ClientId, unpackedConnectRequest.Credentials.AuthenticationToken.Value))
             {
                 LogError(unpackedConnectRequest);
             }
@@ -160,7 +161,7 @@ public class ServerToClientCommunicator : RedisServerToClientCommunicator
     public override async Task<bool> HandleJoinGameRequest(byte[] joinGameRequest, Guid correlationId)
     {
         var unpackedJoinGameRequest = _dataHelper.Unpack<JoinGameRequest>(joinGameRequest);
-        var (joinGameRequestResult, joinGameRequestValidationResult) = ValidateObject(unpackedJoinGameRequest);
+        var (joinGameRequestResult, joinGameRequestValidationResult) = ValidateCredentials(unpackedJoinGameRequest.Credentials);
 
         if (!joinGameRequestResult)
         {
@@ -283,10 +284,16 @@ public class ServerToClientCommunicator : RedisServerToClientCommunicator
         return true;
     }
 
-    private static (bool Success, List<ValidationResult> ValidationResults) ValidateObject(object validatedObject)
+    private static (bool Success, List<ValidationResult> ValidationResults) ValidateCredentials(Credentials credentials)
     {
+        if (credentials == null)
+        {
+            return (false, [new ValidationResult("Credentials missing.")]);
+        }
+
+        // Validate the credentials directly, as the validator does not recurse into nested objects
         var validationResults = new List<ValidationResult>();
-        var result = Validator.TryValidateObject(validatedObject, new ValidationContext(validatedObject), validationResults, true);
+        var result = Validator.TryValidateObject(credentials, new ValidationContext(credentials), validationResults, true);
 
         return (result, validationResults);
     }

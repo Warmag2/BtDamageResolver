@@ -9,6 +9,7 @@ using Faemiyah.BtDamageResolver.Api.Entities;
 using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
 using Faemiyah.BtDamageResolver.Api.Enums;
 using Faemiyah.BtDamageResolver.Api.Options;
+using Faemiyah.BtDamageResolver.Api.Validation;
 using Microsoft.Extensions.Logging;
 
 namespace Faemiyah.BtDamageResolver.Actors.Logic.Implementations;
@@ -61,6 +62,19 @@ public abstract class LogicUnitAerospaceLarge : LogicUnitAerospace
         else
         {
             return [(weapon, new() { Modifier = weaponBay.Weapons[0].Modifier })];
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateWeaponBays(RulesValidationResult validationResult)
+    {
+        // Merging is based on property equality, so if all weapons in a bay merge, any active subset of them merges too
+        foreach (var weaponBay in Unit.WeaponBays.Where(w => w.Weapons.Count > 1))
+        {
+            if (!Weapon.CreateWeaponBayWeapon(weaponBay.Weapons.Select(FormWeapon).ToList()).Successful)
+            {
+                validationResult.Fail($"Unit of type {Unit.Type} has weapons which cannot be merged in its bay. Offending bay: {weaponBay.Name}.");
+            }
         }
     }
 

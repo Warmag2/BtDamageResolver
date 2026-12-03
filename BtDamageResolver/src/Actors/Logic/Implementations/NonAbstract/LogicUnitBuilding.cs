@@ -28,7 +28,7 @@ public class LogicUnitBuilding : LogicUnit
     }
 
     /// <inheritdoc />
-    public override int GetMovementClassModifierBasedOnUnitType()
+    public override int GetMovementClassModifier()
     {
         return -4;
     }

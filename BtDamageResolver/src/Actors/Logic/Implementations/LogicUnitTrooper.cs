@@ -40,9 +40,9 @@ public abstract class LogicUnitTrooper : LogicUnit
     }
 
     /// <inheritdoc />
-    public override int GetMovementClassModifierBasedOnUnitType()
+    public override int GetMovementClassModifier()
     {
-        return GetMovementClassJumpCapable();
+        return GetMovementClassModifierJumpCapable();
     }
 
     /// <inheritdoc />

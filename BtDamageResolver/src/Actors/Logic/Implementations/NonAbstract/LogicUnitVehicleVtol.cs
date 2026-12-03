@@ -3,7 +3,6 @@ using Faemiyah.BtDamageResolver.Actors.Logic.ExpressionSolver;
 using Faemiyah.BtDamageResolver.Api;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories.Providers;
 using Faemiyah.BtDamageResolver.Api.Entities;
-using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
 using Faemiyah.BtDamageResolver.Api.Enums;
 using Faemiyah.BtDamageResolver.Api.Options;
 using Microsoft.Extensions.Logging;
@@ -32,12 +31,6 @@ public class LogicUnitVehicleVtol : LogicUnitVehicle
     public override int GetCoverModifier(Cover cover)
     {
         return 0;
-    }
-
-    /// <inheritdoc />
-    public override int GetFeatureModifier(Weapon weapon)
-    {
-        return GetFeatureModifierAirborne(weapon);
     }
 
     /// <inheritdoc />

@@ -4,6 +4,7 @@ using Faemiyah.BtDamageResolver.Actors.Logic.Entities;
 using Faemiyah.BtDamageResolver.Api.Entities;
 using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
 using Faemiyah.BtDamageResolver.Api.Enums;
+using Faemiyah.BtDamageResolver.Api.Validation;
 
 namespace Faemiyah.BtDamageResolver.Actors.Logic.Interfaces;
 
@@ -61,17 +62,10 @@ public interface ILogicUnit
     DamagePaperDoll GetDamagePaperDoll(ILogicUnit target, AttackType attackType, Direction direction, List<WeaponFeature> weaponFeatures);
 
     /// <summary>
-    /// Gets the modifier to hit resolution from weapon features against this unit type.
-    /// </summary>
-    /// <param name="weapon">The weapon being fired.</param>
-    /// <returns>The modifier to hit resolution from weapon features against this unit type.</returns>
-    int GetFeatureModifier(Weapon weapon);
-
-    /// <summary>
     /// Gets the modifier to hit resolution from movement class.
     /// </summary>
     /// <returns>The modifier to hit resolution from this units movement class.</returns>
-    int GetMovementClassModifierBasedOnUnitType();
+    int GetMovementClassModifier();
 
     /// <summary>
     /// Gets the modifier to hit resolution from movement direction.
@@ -251,4 +245,10 @@ public interface ILogicUnit
     /// </summary>
     /// <returns>A damage report with non-weapon heat information.</returns>
     DamageReport ResolveNonWeaponHeat();
+
+    /// <summary>
+    /// Validates the unit, including the checks which require repository data.
+    /// </summary>
+    /// <returns>The validation result.</returns>
+    RulesValidationResult Validate();
 }

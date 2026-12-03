@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.ActorInterfaces;
 using Faemiyah.BtDamageResolver.Actors.States.Types;
@@ -38,7 +39,7 @@ public partial class PlayerActor
             _playerActorState.State.AuthenticationTokens[clientId] = authenticationToken;
             await _playerActorState.WriteStateAsync();
 
-            await PerformConnectionActions(authenticationToken.Token);
+            await PerformConnectionActions(authenticationToken.Token, clientId);
 
             return true;
         }
@@ -48,17 +49,17 @@ public partial class PlayerActor
         await SendErrorMessageToClient($"Player {this.GetPrimaryKeyString()} has received a failed connection request from a client. Incorrect password.");
 
         // Signal the failure explicitly so the client discards any stored credentials.
-        await SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(false, Guid.Empty));
+        await SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(false, Guid.Empty, clientId));
 
         return false;
     }
 
     /// <inheritdoc/>
-    public async Task<bool> Connect(Guid authenticationToken)
+    public async Task<bool> Connect(Guid clientId, Guid authenticationToken)
     {
         if (await CheckAuthentication(authenticationToken))
         {
-            await PerformConnectionActions(authenticationToken);
+            await PerformConnectionActions(authenticationToken, clientId);
 
             return true;
         }
@@ -68,7 +69,7 @@ public partial class PlayerActor
         await SendErrorMessageToClient($"Player {this.GetPrimaryKeyString()} has received a failed connection request from a client. Incorrect or expired authentication token. Please login with a password.");
 
         // Signal the failure explicitly so the client discards the stale stored token.
-        await SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(false, Guid.Empty));
+        await SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(false, Guid.Empty, clientId));
 
         return false;
     }
@@ -89,12 +90,13 @@ public partial class PlayerActor
         }
 
         // Signing out revokes this browser session's token so a later reconnect requires a password.
+        var clientId = _playerActorState.State.AuthenticationTokens.First(pair => pair.Value.Token == authenticationToken).Key;
         RemoveAuthenticationToken(authenticationToken);
 
         // Persist before responding so the client never sees a "disconnected" response that the
         // server later forgets due to a failed write or deactivation.
         await _playerActorState.WriteStateAsync();
-        await SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(false, Guid.Empty));
+        await SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(false, Guid.Empty, clientId));
 
         return true;
     }
@@ -217,7 +219,7 @@ public partial class PlayerActor
         await SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(true, Guid.Empty));
     }
 
-    private async Task PerformConnectionActions(Guid authenticationToken)
+    private async Task PerformConnectionActions(Guid authenticationToken, Guid clientId)
     {
         _logger.LogInformation("Player {PlayerId} received a successful connection request from a client.", this.GetPrimaryKeyString());
 
@@ -230,7 +232,7 @@ public partial class PlayerActor
         await RequestDamageReports(authenticationToken);
         await RequestTargetNumbers();
 
-        // Respond with a connection response carrying the token for this browser session.
-        await SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(true, authenticationToken));
+        // Respond with a connection response carrying the token, addressed only to the requesting browser session.
+        await SendDataToClient(EventNames.ConnectionResponse, GetConnectionResponse(true, authenticationToken, clientId));
     }
 }

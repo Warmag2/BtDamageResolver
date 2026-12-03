@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.ActorInterfaces;
 using Faemiyah.BtDamageResolver.Actors.Constants;
 using Faemiyah.BtDamageResolver.Actors.Cryptography;
+using Faemiyah.BtDamageResolver.Actors.Logic.Interfaces;
 using Faemiyah.BtDamageResolver.Actors.States;
 using Faemiyah.BtDamageResolver.Services.Interfaces;
 using Microsoft.Extensions.Logging;
@@ -19,6 +20,7 @@ public partial class PlayerActor : Grain, IPlayerActor
     private readonly ILogger<PlayerActor> _logger;
     private readonly ICommunicationServiceClient _communicationServiceClient;
     private readonly IHasher _hasher;
+    private readonly ILogicUnitFactory _logicUnitFactory;
     private readonly IPersistentState<PlayerActorState> _playerActorState;
 
     /// <summary>
@@ -28,16 +30,19 @@ public partial class PlayerActor : Grain, IPlayerActor
     /// <param name="logger">The logger.</param>
     /// <param name="communicationServiceClient">The communication service client.</param>
     /// <param name="hasher">The password hasher.</param>
+    /// <param name="logicUnitFactory">The logic unit factory, used for unit validation.</param>
     public PlayerActor(
         [PersistentState(nameof(PlayerActorState), Settings.ActorStateStoreName)] IPersistentState<PlayerActorState> playerActorState,
         ILogger<PlayerActor> logger,
         ICommunicationServiceClient communicationServiceClient,
-        IHasher hasher)
+        IHasher hasher,
+        ILogicUnitFactory logicUnitFactory)
     {
         _playerActorState = playerActorState;
         _logger = logger;
         _communicationServiceClient = communicationServiceClient;
         _hasher = hasher;
+        _logicUnitFactory = logicUnitFactory;
     }
 
     /// <inheritdoc />

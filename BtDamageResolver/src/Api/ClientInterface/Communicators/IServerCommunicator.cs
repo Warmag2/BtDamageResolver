@@ -8,7 +8,7 @@ namespace Faemiyah.BtDamageResolver.Api.ClientInterface.Communicators;
 /// <summary>
 /// Interface for server-to-client communication.
 /// </summary>
-public interface IServerToClientCommunicator
+public interface IServerCommunicator
 {
     /// <summary>
     /// Sends data to the selected client.

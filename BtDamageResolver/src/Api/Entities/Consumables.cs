@@ -45,6 +45,7 @@ public class Consumables
     public void Merge(Consumables input)
     {
         Heat += input.Heat;
+        Penalty += input.Penalty;
         
         foreach (var (ammoType, ammoAmount) in input.AmmoUsage)
         {

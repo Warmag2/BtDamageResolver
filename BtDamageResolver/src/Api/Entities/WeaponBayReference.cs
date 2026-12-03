@@ -28,6 +28,7 @@ public class WeaponBayReference : NamedEntity
     /// <param name="weaponBay">The weapon bay to construct this weapon bay reference from.</param>
     public WeaponBayReference(WeaponBay weaponBay)
     {
+        Arc = weaponBay.Arc;
         Name = weaponBay.Name;
         Weapons = weaponBay.Weapons.Select(w => new WeaponEntryReference(w)).ToList();
     }
@@ -50,6 +51,8 @@ public class WeaponBayReference : NamedEntity
     {
         return new WeaponBayReference
         {
+            Arc = Arc,
+            Name = Name,
             Weapons = Weapons.Select(w => w.Copy()).ToList()
         };
     }

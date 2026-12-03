@@ -41,12 +41,12 @@ public abstract partial class LogicUnit
             ("Hit modifier from cover", target.GetCoverModifier(firingSolution.Cover)),
             ("Hit modifier from target stance", target.GetStanceModifier(weapon, firingSolution.Distance)),
             ("Hit modifier from movement direction", target.GetMovementDirectionModifier(firingSolution.Direction)),
-            ("Hit modifier from target movement class", GetMovementClassModifier(target, weapon)),
+            ("Hit modifier from target movement class", GetMovementClassModifierInternal(target, weapon)),
             ("Hit modifier from target movement amount", GetMovementModifierBase(target, weapon)),
             ("Hit modifier from target evasion", GetEvasionModifier(target)),
             ("Hit modifier from own movement", GetOwnMovementModifier()),
             ("Hit modifier from own evasion", GetOwnEvasionModifier(weapon)),
-            ("Hit modifier from weapon features", target.GetFeatureModifier(weapon)),
+            ("Hit modifier from weapon features", GetWeaponFeatureModifier(target.Unit, weapon)),
             ("Hit modifier from weather effects", GetWeatherModifier(weapon)),
             ("Hit modifier from unit quirks", GetQuirkModifier(target, weapon)),
         };
@@ -76,15 +76,9 @@ public abstract partial class LogicUnit
     }
 
     /// <inheritdoc />
-    public virtual int GetFeatureModifier(Weapon weapon)
+    public virtual int GetMovementClassModifier()
     {
-        return 0;
-    }
-
-    /// <inheritdoc />
-    public virtual int GetMovementClassModifierBasedOnUnitType()
-    {
-        return GetMovementClassModifierInternal();
+        return GetMovementClassModifierBase();
     }
 
     /// <inheritdoc />
@@ -182,32 +176,17 @@ public abstract partial class LogicUnit
     }
 
     /// <summary>
-    /// Gets the movement class modifier for a jump-capable mech.
+    /// Movement class modifier for a jump-capable unit.
     /// </summary>
-    /// <returns>The movement class modifier for a jump-capable mech.</returns>
-    protected int GetMovementClassJumpCapable()
+    /// <returns>Modifier based on an units movement class.</returns>
+    protected int GetMovementClassModifierJumpCapable()
     {
         if (Unit.MovementClass == MovementClass.Jump)
         {
             return Unit.HasFeature(UnitFeature.NimbleJumper) ? 2 : 1;
         }
 
-        return GetMovementClassModifierInternal();
-    }
-
-    /// <summary>
-    /// Gets the to-hit modifier from flak weapons against an airborne unit.
-    /// </summary>
-    /// <param name="weapon">The weapon being fired.</param>
-    /// <returns>The to-hit modifier from flak weapons against an airborne unit.</returns>
-    protected int GetFeatureModifierAirborne(Weapon weapon)
-    {
-        if (weapon.HasFeature(WeaponFeature.Flak, out var flakFeatureEntry))
-        {
-            return MathExpression.Parse(flakFeatureEntry.Data);
-        }
-
-        return 0;
+        return GetMovementClassModifierBase();
     }
 
     /// <summary>
@@ -314,25 +293,36 @@ public abstract partial class LogicUnit
         }
     }
 
-    private static int GetMovementClassModifier(ILogicUnit target, Weapon weapon)
+    private int GetMovementClassModifierBase()
     {
-        var movementClassModifier = target.GetMovementClassModifierBasedOnUnitType();
+        if (Unit.MovementClass == MovementClass.Immobile)
+        {
+            return -4;
+        }
 
-        // Homing missiles ignore the target movement class modifier if the target is tagged or narced
-        if (movementClassModifier > 0 &&
+        return 0;
+    }
+
+    private static int GetMovementClassModifierInternal(ILogicUnit target, Weapon weapon)
+    {
+        var modifier = target.GetMovementClassModifier();
+
+        // Homing missile weapons ignore defender movement class modifier if the target is tagged
+        // This is because modifiers from movement class such as jumping are part of the Target Movement Modifier.
+        if (modifier > 0 &&
             weapon.HasFeature(WeaponFeature.Homing, out _) &&
-            (target.Unit.Tagged || target.Unit.Narced))
+            target.Unit.Tagged)
         {
             return 0;
         }
 
-        return movementClassModifier;
+        return modifier;
     }
 
     private static int GetMovementModifierBase(ILogicUnit target, Weapon weapon)
     {
-        // Missile weapons ignore defender movement modifier if the target is tagged
-        if (weapon.HasFeature(WeaponFeature.Homing, out _) && (target.Unit.Tagged || target.Unit.Narced))
+        // Homing missile weapons ignore defender movement modifier if the target is tagged
+        if (weapon.HasFeature(WeaponFeature.Homing, out _) && target.Unit.Tagged)
         {
             return 0;
         }
@@ -396,16 +386,6 @@ public abstract partial class LogicUnit
         }
 
         return baseModifier;
-    }
-
-    private int GetMovementClassModifierInternal()
-    {
-        if (Unit.MovementClass == MovementClass.Immobile)
-        {
-            return -4;
-        }
-
-        return 0;
     }
 
     private int GetMultiTargetModifier(Arc primaryTargetArc, FiringSolution firingSolution, bool isPrimaryTarget, Weapon weapon)
@@ -569,12 +549,39 @@ public abstract partial class LogicUnit
 
     private int GetTargetingComputerModifier(Weapon weapon)
     {
-        if (Unit.HasFeature(UnitFeature.TargetingComputer) && weapon.HasFeature(WeaponFeature.TargetingComputerValid, out var _))
+        if (Unit.HasFeature(UnitFeature.TargetingComputer) && weapon.HasFeature(WeaponFeature.TargetingComputerValid, out _))
         {
             return -1;
         }
 
         return 0;
+    }
+
+    private int GetWeaponFeatureModifier(UnitEntry target, Weapon weapon)
+    {
+        var modifier = 0;
+
+        switch (target.Type)
+        {
+            case UnitType.AerospaceCapital:
+            case UnitType.AerospaceDropshipAerodyne:
+            case UnitType.AerospaceDropshipSpheroid:
+            case UnitType.AerospaceFighter:
+            case UnitType.VehicleVtol:
+                if (weapon.HasFeature(WeaponFeature.Flak, out var flakFeatureEntry))
+                {
+                    modifier += MathExpression.Parse(flakFeatureEntry.Data);
+                }
+
+                break;
+        }
+
+        if (weapon.HasFeature(WeaponFeature.Homing, out _) && target.Narced)
+        {
+            modifier -= 1;
+        }
+
+        return modifier;
     }
 
     private int GetWeatherModifier(Weapon weapon)

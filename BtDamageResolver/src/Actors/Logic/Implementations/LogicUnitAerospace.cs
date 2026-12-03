@@ -33,12 +33,6 @@ public abstract class LogicUnitAerospace : LogicUnit
     }
 
     /// <inheritdoc />
-    public override int GetFeatureModifier(Weapon weapon)
-    {
-        return GetFeatureModifierAirborne(weapon);
-    }
-
-    /// <inheritdoc />
     public override int GetMovementDirectionModifier(Direction direction)
     {
         switch (direction)

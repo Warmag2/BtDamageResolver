@@ -12,17 +12,17 @@ namespace Faemiyah.BtDamageResolver.Api.ClientInterface.Communicators;
 /// <summary>
 /// Redis implementation of BtDamageResolver client-to-server communicator.
 /// </summary>
-public abstract class RedisClientToServerCommunicator : RedisCommunicator, IClientToServerCommunicator
+public abstract class RedisClientCommunicator : RedisCommunicator, IClientCommunicator
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="RedisClientToServerCommunicator"/> class.
+    /// Initializes a new instance of the <see cref="RedisClientCommunicator"/> class.
     /// </summary>
     /// <param name="logger">The logging interface.</param>
     /// <param name="jsonSerializerOptions">JSON serializer options.</param>
     /// <param name="connectionString">The Redis connection string.</param>
     /// <param name="dataHelper">The data compression helper.</param>
     /// <param name="playerId">The player ID to listen for events from.</param>
-    protected RedisClientToServerCommunicator(ILogger logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, string connectionString, DataHelper dataHelper, string playerId) : base(logger, jsonSerializerOptions, connectionString, dataHelper, playerId)
+    protected RedisClientCommunicator(ILogger logger, IOptions<JsonSerializerOptions> jsonSerializerOptions, string connectionString, DataHelper dataHelper, string playerId) : base(logger, jsonSerializerOptions, connectionString,     dataHelper, GetPlayerStreamAddress(playerId))
     {
     }
 

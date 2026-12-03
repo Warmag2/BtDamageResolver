@@ -12,7 +12,7 @@ namespace Faemiyah.BtDamageResolver.Services;
 public class CommunicationService : GrainService, ICommunicationService
 {
     private readonly ILogger<CommunicationService> _logger;
-    private readonly ServerToClientCommunicator _serverToClientCommunicator;
+    private readonly ServerCommunicator _serverToClientCommunicator;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CommunicationService"/> class.
@@ -24,7 +24,7 @@ public class CommunicationService : GrainService, ICommunicationService
     /// <param name="loggerFactory">The logger factory.</param>
     public CommunicationService(
         ILogger<CommunicationService> logger,
-        ServerToClientCommunicator serverToClientCommunicator,
+        ServerCommunicator serverToClientCommunicator,
         GrainId grainId,
         Silo silo,
         ILoggerFactory loggerFactory) : base(grainId, silo, loggerFactory)

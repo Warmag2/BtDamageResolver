@@ -97,6 +97,7 @@
             {
                 // Failure to connect should reset everything
                 _resolverCommunicator.SetAuthenticationToken(Guid.Empty);
+                _resolverCommunicator.StopListening();
                 _userStateController.IsConnectedToServer = false;
                 _userStateController.GameOptions = null;
                 _userStateController.GameState = null;

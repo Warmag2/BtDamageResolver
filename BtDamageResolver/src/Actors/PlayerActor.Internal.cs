@@ -67,11 +67,12 @@ public partial class PlayerActor
         }
     }
 
-    private ConnectionResponse GetConnectionResponse(bool isConnected, Guid authenticationToken)
+    private ConnectionResponse GetConnectionResponse(bool isConnected, Guid authenticationToken, Guid? clientId = null)
     {
         var connectionResponse = new ConnectionResponse
         {
             AuthenticationToken = authenticationToken,
+            ClientId = clientId,
             GameId = _playerActorState.State.GameId,
             IsConnected = isConnected,
             PlayerId = this.GetPrimaryKeyString(),

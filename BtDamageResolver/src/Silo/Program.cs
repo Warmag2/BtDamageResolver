@@ -177,8 +177,8 @@ internal static class Program
                         services.Configure<CompressionOptions>(configuration.GetSection(Settings.CompressionOptionsBlockName));
                         services.Configure<ConsoleLifetimeOptions>(opt => opt.SuppressStatusMessages = true);
                         services.AddSingleton<ICommunicationServiceClient, CommunicationServiceClient>();
-                        services.AddSingleton(serviceProvider => new ServerToClientCommunicator(
-                            serviceProvider.GetRequiredService<ILogger<ServerToClientCommunicator>>(),
+                        services.AddSingleton(serviceProvider => new ServerCommunicator(
+                            serviceProvider.GetRequiredService<ILogger<ServerCommunicator>>(),
                             serviceProvider.GetRequiredService<IOptions<JsonSerializerOptions>>(),
                             serviceProvider.GetRequiredService<IConfiguration>().GetConnectionString(Settings.RedisConnectionStringName)
                                 ?? throw new InvalidOperationException($"No '{Settings.RedisConnectionStringName}' connection string configured."),

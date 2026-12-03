@@ -9,7 +9,7 @@ namespace Faemiyah.BtDamageResolver.Api.ClientInterface.Communicators;
 /// <summary>
 /// The client-to-server communication interface.
 /// </summary>
-public interface IClientToServerCommunicator
+public interface IClientCommunicator
 {
     /// <summary>
     /// Sends data to the server.

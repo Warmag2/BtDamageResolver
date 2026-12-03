@@ -98,6 +98,7 @@ public class DamageReport
             DamagePaperDoll = new(DamagePaperDoll.PaperDoll),
             FiringUnitIds = [],
             FiringUnitNames = [],
+            InitialTroopers = InitialTroopers,
             Phase = Phase,
             TargetUnitId = TargetUnitId,
             TargetUnitName = TargetUnitName,
@@ -157,6 +158,8 @@ public class DamageReport
                 ConsumablesAttackers.Add(consumable.Key, consumable.Value.Copy());
             }
         }
+
+        ConsumablesDefender.Merge(damageReport.ConsumablesDefender);
 
         DamagePaperDoll.Merge(damageReport.DamagePaperDoll);
     }

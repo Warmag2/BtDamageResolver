@@ -19,12 +19,20 @@ public abstract class RedisCommunicator : IDisposable
     /// <summary>
     /// The common client stream address.
     /// </summary>
-    protected const string ClientStreamAddress = "BtDamageResolverClient";
+    protected const string ClientStreamAddress = "general";
 
     /// <summary>
     /// The server stream address.
     /// </summary>
-    protected const string ServerStreamAddress = "BtDamageResolverServer";
+    protected const string ServerStreamAddress = "server";
+
+    /// <summary>
+    /// The prefix of player stream addresses.
+    /// </summary>
+    /// <remarks>
+    /// Player names are user input, so the prefix keeps them from colliding with the fixed stream addresses.
+    /// </remarks>
+    private const string PlayerStreamAddressPrefix = "player_";
 
     /// <summary>
     /// The logging interface.
@@ -140,18 +148,24 @@ public abstract class RedisCommunicator : IDisposable
     private void PublishToChannel(string target, string serializedEnvelope)
     {
         var channel = new RedisChannel(target, RedisChannel.PatternMode.Literal);
-        CheckChannelConnection(channel);
         RedisSubscriber.Publish(channel, serializedEnvelope, CommandFlags.FireAndForget);
     }
 
     /// <summary>
-    /// Sends an error message to the specified target.
+    /// Gets the stream address of a player.
     /// </summary>
-    /// <param name="target">The target where to send data.</param>
+    /// <param name="playerId">The player ID.</param>
+    /// <returns>The stream address of the player.</returns>
+    protected static string GetPlayerStreamAddress(string playerId) => PlayerStreamAddressPrefix + playerId;
+
+    /// <summary>
+    /// Sends an error message to the specified player.
+    /// </summary>
+    /// <param name="playerId">The player to send the error message to.</param>
     /// <param name="errorMessage">The error message.</param>
-    protected void SendErrorMessage(string target, string errorMessage)
+    protected void SendErrorMessage(string playerId, string errorMessage)
     {
-        SendSingle(target, new Envelope(EventNames.ErrorMessage, DataHelper.Pack(new ClientErrorEvent(errorMessage))));
+        SendSingle(GetPlayerStreamAddress(playerId), new Envelope(EventNames.ErrorMessage, DataHelper.Pack(new ClientErrorEvent(errorMessage))));
     }
 
     /// <summary>
@@ -165,22 +179,12 @@ public abstract class RedisCommunicator : IDisposable
     }
 
     /// <summary>
-    /// Checks connection to channel and resubscribes if the connection has been lost.
-    /// </summary>
-    /// <param name="channel">The channel to connect.</param>
-    private void CheckChannelConnection(RedisChannel channel)
-    {
-        if (!RedisSubscriber.IsConnected(channel))
-        {
-            Logger.LogWarning("Not connected to server. Reconnecting.");
-            Unsubscribe();
-            Subscribe();
-        }
-    }
-
-    /// <summary>
     /// Subscribe to the necessary communication endpoints.
     /// </summary>
+    /// <remarks>
+    /// The connection multiplexer reconnects and resubscribes automatically after a connection failure, so subscriptions must not be retried manually.
+    /// Retrying would register the handlers again and deliver each message twice.
+    /// </remarks>
     private void Subscribe()
     {
         RedisSubscriber = _redisConnectionMultiplexer.GetSubscriber();
