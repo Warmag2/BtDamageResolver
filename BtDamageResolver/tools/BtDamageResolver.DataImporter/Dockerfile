@@ -14,4 +14,4 @@ WORKDIR /app
 COPY --chown=app:app --from=build /app/publish .
 COPY --chown=app:app ["BtDamageResolver/data/", "data/"]
 USER app
-CMD ["dotnet", "Faemiyah.BtDamageResolver.DataImporter.dll", "import", "-s", "*.json", "-f", "./data/"]
+CMD ["dotnet", "Faemiyah.BtDamageResolver.DataImporter.dll", "import", "-f", "./data/"]

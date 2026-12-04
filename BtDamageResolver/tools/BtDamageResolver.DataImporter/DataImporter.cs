@@ -102,13 +102,11 @@ internal sealed class DataImporter
     /// Process all files in the directory passed in, recurse on any directories that are found, and process the files they contain.
     /// </summary>
     /// <param name="targetDirectory">The target directory.</param>
-    /// <param name="searchTerm">The search term for files in the directory.</param>
-    /// <returns>The data objects in the given directory for the search term.</returns>
-    private List<object> ProcessDirectory(string targetDirectory, string searchTerm)
+    /// <param name="pattern">The file name pattern for files in the directory.</param>
+    /// <returns>The data objects in the given directory for the pattern.</returns>
+    private List<object> ProcessDirectory(string targetDirectory, string pattern)
     {
-        var fileEntries = searchTerm == null
-            ? Directory.GetFiles(targetDirectory)
-            : Directory.GetFiles(targetDirectory, searchTerm);
+        var fileEntries = Directory.GetFiles(targetDirectory, pattern);
         var deserializedEntries = new List<object>();
 
         foreach (var fileEntry in fileEntries)
@@ -119,7 +117,7 @@ internal sealed class DataImporter
         var subDirectories = Directory.GetDirectories(targetDirectory);
         foreach (var directory in subDirectories)
         {
-            deserializedEntries.AddRange(ProcessDirectory(directory, searchTerm));
+            deserializedEntries.AddRange(ProcessDirectory(directory, pattern));
         }
 
         return deserializedEntries;
@@ -132,7 +130,7 @@ internal sealed class DataImporter
         if (Directory.Exists(options.Folder))
         {
             // This path is a directory
-            importedDataObjects.AddRange(ProcessDirectory(options.Folder, options.SubString));
+            importedDataObjects.AddRange(ProcessDirectory(options.Folder, options.Pattern));
         }
         else
         {
@@ -161,10 +159,10 @@ internal sealed class DataImporter
         {
             "Ammo" => (JsonSerializer.Deserialize<List<Ammo>>(fileData, _jsonSerializerOptions) ?? throw new InvalidDataException("Could not deserialize into a list of ammo.")).Select(r => r as object),
             "ArcDiagram" => [JsonSerializer.Deserialize<ArcDiagram>(fileData, _jsonSerializerOptions) ?? throw new InvalidDataException("Could not deserialize into an arc diagram.")],
-            "ClusterTable" => [JsonSerializer.Deserialize<ClusterTable>(fileData, _jsonSerializerOptions)],
-            "CriticalDamageTable" => [JsonSerializer.Deserialize<CriticalDamageTable>(fileData, _jsonSerializerOptions)],
-            "PaperDoll" => [JsonSerializer.Deserialize<PaperDoll>(fileData, _jsonSerializerOptions)],
-            "Unit" => [JsonSerializer.Deserialize<Unit>(fileData, _jsonSerializerOptions)],
+            "ClusterTable" => [JsonSerializer.Deserialize<ClusterTable>(fileData, _jsonSerializerOptions) ?? throw new InvalidDataException("Could not deserialize into a cluster table.")],
+            "CriticalDamageTable" => [JsonSerializer.Deserialize<CriticalDamageTable>(fileData, _jsonSerializerOptions) ?? throw new InvalidDataException("Could not deserialize into a critical damage table.")],
+            "PaperDoll" => [JsonSerializer.Deserialize<PaperDoll>(fileData, _jsonSerializerOptions) ?? throw new InvalidDataException("Could not deserialize into a paper doll.")],
+            "Unit" => [JsonSerializer.Deserialize<Unit>(fileData, _jsonSerializerOptions) ?? throw new InvalidDataException("Could not deserialize into a unit.")],
             "Weapons" => (JsonSerializer.Deserialize<List<Weapon>>(fileData, _jsonSerializerOptions) ?? throw new InvalidDataException("Could not deserialize into a list of weapons.")).Select(r => r as object),
             _ => throw new InvalidOperationException($"Cannot infer file type from file name for file: {path}"),
         };

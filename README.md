@@ -26,37 +26,49 @@ Get it at: https://github.com/Warmag2/Faemiyah.Library
 * Make sure the `/var/log/containers` directory exists (ideally on a ramdisk). The compose file uses Podman's `k8s-file` log driver to write container logs there, which plain Docker Engine does not support; to run under Docker, change the `logging` blocks in `infra/docker-compose.yml` to `driver: json-file`, keeping `max-size` and dropping `path`.
 * Go to the `infra` folder found in repository root
 * Copy or rename the `.env_sample` file to just `.env`
-* Type a secure password into the password environment variable in the `.env` file
+* Type secure passwords into the password environment variables in the `.env` file (`RESOLVER_PASSWORD` for PostgreSQL, `REDIS_PASSWORD` for Redis)
 * Make sure a PostgreSQL database named `resolver` is reachable at the host configured in `infra/docker-compose.yml` (by default `host.docker.internal:5432`).
+* Make sure a Redis server is reachable at `host.docker.internal:6379` with the `REDIS_PASSWORD` from `.env`. The repository root contains a minimal `redis.conf` for a host install; replace its placeholder password.
 * Go back to repository root
 * Run `refresh.sh`
 
-This will first create a compilation image with the Nuget files required by the client application, create all BtDamageResolver project docker images and a redis image, and start all of them. The silo creates the required Orleans schema automatically on first start, so an empty database with full rights for the configured user is sufficient. For local development you can start one with the bundled dev container (see [Hosting a development PostgreSQL container](#hosting-a-development-postgresql-container).
+This will first create a compilation image with the Nuget files required by the client application, create all BtDamageResolver project docker images, and start all of them. The silo creates the required Orleans schema automatically on first start, so an empty database with full rights for the configured user is sufficient. For local development you can start PostgreSQL and Redis with the bundled dev containers (see [Hosting development database containers](#hosting-development-database-containers)).
 
 Everything should work automatically, but might take some time. Once all the images are running and the server program can be reached, a data import task will launch and populate the entity databases with initial data. After the import data succeeds (should take a few seconds) the web client should be available and fully operational on port 8787 of localhost.
 
 Currently there is a bug where accessing the client before the data import task finishes will crash the client. This is related to Redis still being empty and the backend not being able to recover if it doesn't immediately find the data it needs. It would probably be easy to fix this, but I haven't bothered yet because the malfunction window is very small.
 
-### Hosting a development PostgreSQL container
+### Hosting development database containers
 
-BtDamageResolver connects to an external PostgreSQL database; it is no longer bundled into the main stack. For local development, `infra/docker-compose.dev.yml` can spin up a throwaway PostgreSQL container that works out of the box do this before running the last step of the above guide (i.e. before running  `refresh.sh`):
+BtDamageResolver connects to an external PostgreSQL database and an external Redis server; neither is bundled into the main stack. For local development, `infra/docker-compose.dev.yml` can spin up throwaway PostgreSQL and Redis containers that work out of the box. Do this before running the last step of the above guide (i.e. before running `refresh.sh`):
 
 * Go to the `infra` folder in repository root
 * Run `docker compose -f docker-compose.dev.yml up -d`
 
-This starts a PostgreSQL instance on port 5432 with an empty database named `resolver`, owned by the user from your `.env`. The silo creates the Orleans schema automatically on first start, so no manual script execution is required.
+This starts a PostgreSQL instance on port 5432 with an empty database named `resolver`, owned by the user from your `.env`, and a Redis instance on port 6379 protected by the `REDIS_PASSWORD` from your `.env`. The silo creates the Orleans schema automatically on first start, so no manual script execution is required.
 
-To shut the dev database down while keeping its data volume, run `docker compose -f docker-compose.dev.yml down`. Add `-v` to also delete the stored data.
+To shut the dev databases down while keeping their data volumes, run `docker compose -f docker-compose.dev.yml down`. Add `-v` to also delete the stored data.
 
 ### Running the projects outside containers
 
 The base `appsettings.json` files contain no connection strings; in containers they come from `docker-compose.yml`. To run the silo, client or tools directly (e.g. from an IDE), copy each project's `appsettings.Development.json.sample` to `appsettings.Development.json` and fill in your credentials. These files are gitignored.
 
+### Exporting unit data
+
+The data exporter writes all units from Redis as JSON files into `infra/tmp`. It is not started by default; run it with:
+
+* Go to the `infra` folder in repository root
+* `docker compose --profile export run --rm resolverdataexporter`
+
+The container runs as the .NET image's `app` user (UID 1654), so `infra/tmp` must be writable by it. Under rootless Podman, run `podman unshare chown 1654:1654 tmp` once (with rootful Podman or Docker, `sudo chown 1654:1654 tmp`).
+
+To export straight over the repository's `BtDamageResolver/data/unit` files from an IDE, use the exporter's "overwrite repo data" launch profile.
+
 ### Troubleshooting
 
 > Unable to connect to the database
 
-The `resolver` container reaches the host through `host.docker.internal`, which `docker-compose.yml` already maps to the host gateway. Make sure PostgreSQL listens on an address reachable from the container network (`listen_addresses` in `postgresql.conf`, e.g. `'*'`) and that `pg_hba.conf` allows connections from the container subnet.
+The containers reach the host through `host.docker.internal`, which `docker-compose.yml` already maps to the host gateway. Make sure PostgreSQL listens on an address reachable from the container network (`listen_addresses` in `postgresql.conf`, e.g. `'*'`) and that `pg_hba.conf` allows connections from the container subnet. The same applies to Redis (`bind` in `redis.conf`).
 
 > Unexpected characters in the .env file
 
@@ -78,9 +90,8 @@ The following services are now available and running in containers:
 
 * BtDamageResolver, which is not exposed to the outside world
 * BtDamageResolverClient on port 8787
-* Redis on port 63790
 
-Only the BtDamageResolverClient needs to be accessed by players, and it does not need a password. To access the rest of these services, use the password and username you set in the `.env` file.
+Only the BtDamageResolverClient needs to be accessed by players, and it does not need a password. PostgreSQL and Redis run outside the stack and use the credentials you set in the `.env` file.
 For users who do not need to access these services from the outside world, I would recommend firewalling all of them except the aforementioned BtDamageResolverClient.
 
 To edit the external ports or adjust any service settings, edit the `docker-compose.yml` file in the `infra` folder.

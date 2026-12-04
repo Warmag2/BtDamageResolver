@@ -21,8 +21,8 @@ internal sealed class DataImportOptions
     public bool DryRun { get; set; }
 
     /// <summary>
-    /// Import only a subset of entries which have this text in their filename.
+    /// File name pattern for the files to import.
     /// </summary>
-    [Option('s', "substring", Required = false, HelpText = "Should only a subset of entries in the data folder be imported? Entering a substring here, will cause only entries with the chosen substring to be selected.", Default = null)]
-    public string SubString { get; set; }
+    [Option('p', "pattern", Required = false, HelpText = "File name pattern (wildcards * and ? supported) for the files to import.", Default = "*.json")]
+    public string Pattern { get; set; }
 }
