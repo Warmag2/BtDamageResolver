@@ -12,6 +12,7 @@ using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories.Providers;
 using Faemiyah.BtDamageResolver.Api.Constants;
 using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
+using Faemiyah.BtDamageResolver.Api.Extensions;
 using Faemiyah.BtDamageResolver.Server.Database;
 using Faemiyah.BtDamageResolver.Services;
 using Faemiyah.Common;
@@ -26,7 +27,6 @@ using Orleans.Configuration;
 using Orleans.Hosting;
 using Orleans.Runtime;
 using Orleans.Serialization;
-using StackExchange.Redis;
 
 namespace Faemiyah.BtDamageResolver.Server;
 
@@ -35,92 +35,31 @@ namespace Faemiyah.BtDamageResolver.Server;
 /// </summary>
 internal static class Program
 {
-    private static readonly ManualResetEvent SiloStopped = new(false);
-    private static readonly Lock SyncLock = new();
-    private static readonly CancellationTokenSource CancellationTokenSource = new();
-    private static IHost _siloHost;
-    private static bool _siloStopping;
-
     /// <summary>
     /// Main entry point.
     /// </summary>
     /// <returns>A task which finishes when the program finishes.</returns>
     public static async Task Main()
     {
-        SetupApplicationShutdown();
+        using var siloHost = CreateSilo();
 
-        _siloHost = CreateSilo();
+        await InitializeDatabase(siloHost);
 
-        try
-        {
-            await InitializeDatabase();
-
-            await _siloHost.StartAsync(CancellationTokenSource.Token);
-        }
-        catch (OperationCanceledException ex)
-        {
-            Console.WriteLine(ex);
-        }
-
-        // Wait for the silo to completely shutdown before exiting.
-        SiloStopped.WaitOne();
-
-        CancellationTokenSource.Dispose();
+        // Ctrl+C and SIGTERM both stop the host gracefully through the default console lifetime.
+        await siloHost.RunAsync();
     }
 
-    private static void SetupApplicationShutdown()
+    private static async Task InitializeDatabase(IHost siloHost)
     {
-        // Capture the user pressing Ctrl+C
-        Console.CancelKeyPress += (_, a) =>
-        {
-            // Prevent the application from crashing ungracefully.
-            a.Cancel = true;
-
-            // Don't allow the following code to repeat if the user presses Ctrl+C repeatedly.
-            lock (SyncLock)
-            {
-                if (!_siloStopping)
-                {
-                    _siloStopping = true;
-                    Task.Run(StopSilo, CancellationToken.None).Ignore();
-                }
-            }
-
-            // Event handler execution exits immediately, leaving the silo shutdown running on a background thread,
-            // but the app doesn't crash because a.Cancel has been set = true
-        };
-    }
-
-    private static async Task InitializeDatabase()
-    {
-        var configuration = _siloHost.Services.GetRequiredService<IConfiguration>();
-        var logger = _siloHost.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DatabaseInitializer));
+        var configuration = siloHost.Services.GetRequiredService<IConfiguration>();
+        var logger = siloHost.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DatabaseInitializer));
         var postgresConnectionString = configuration.GetConnectionString(Settings.PostgresConnectionStringName);
         if (string.IsNullOrEmpty(postgresConnectionString))
         {
             throw new InvalidOperationException($"No '{Settings.PostgresConnectionStringName}' connection string configured.");
         }
 
-        await DatabaseInitializer.EnsureInitializedAsync(postgresConnectionString, logger, CancellationTokenSource.Token);
-    }
-
-    private static async Task StopSilo()
-    {
-        try
-        {
-            // Allow 30 to finish up gracefully, otherwise shut down forcefully.
-            using var shutdownCts = new CancellationTokenSource(TimeSpan.FromMinutes(1));
-            await _siloHost.StopAsync(shutdownCts.Token);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(ex);
-
-            // If silo is in starting state, cancel the cancellation token to interrupt it.
-            await CancellationTokenSource.CancelAsync();
-        }
-
-        SiloStopped.Set();
+        await DatabaseInitializer.EnsureInitializedAsync(postgresConnectionString, logger, CancellationToken.None);
     }
 
     private static IHost CreateSilo()
@@ -163,20 +102,16 @@ internal static class Program
                     })
                     .UseAdoNetClustering(options =>
                     {
-                        options.Invariant = "Npgsql";
+                        options.Invariant = Settings.PostgresInvariantName;
                         options.ConnectionString = postgresConnectionString;
                     })
                     .AddGrainStorage(Actors.Constants.Settings.ActorStateStoreName, postgresConnectionString)
                     .Configure<EndpointOptions>(options => options.AdvertisedIPAddress = HostNetwork.GetHostIp())
                     .ConfigureServices(services =>
                     {
-                        services.AddKeyedSingleton(Settings.PostgresConnectionStringName, postgresConnectionString);
                         services.ConfigureJsonSerializerOptions();
-                        services.Configure<CompressionOptions>(configuration.GetSection(Settings.CompressionOptionsBlockName));
                         services.Configure<ConsoleLifetimeOptions>(opt => opt.SuppressStatusMessages = true);
-                        services.AddSingleton<IConnectionMultiplexer>(serviceProvider => ConnectionMultiplexer.Connect(
-                            serviceProvider.GetRequiredService<IConfiguration>().GetConnectionString(Settings.RedisConnectionStringName)
-                                ?? throw new InvalidOperationException($"No '{Settings.RedisConnectionStringName}' connection string configured.")));
+                        services.AddRedisEntityRepositories();
                         services.AddSingleton<ServerCommunicator>();
                         services.AddSingleton<IServerCommunicator>(serviceProvider => serviceProvider.GetRequiredService<ServerCommunicator>());
                         services.AddSingleton<ILifecycleParticipant<ISiloLifecycle>, ServerCommunicatorStartup>();
@@ -184,14 +119,6 @@ internal static class Program
                         services.AddSingleton<ILogicUnitFactory, LogicUnitFactory>();
                         services.AddSingleton<IMathExpression, MathExpression>();
                         services.AddSingleton<IResolverRandom, ResolverRandom>();
-                        services.AddSingleton<IEntityRepository<Ammo, string>, RedisEntityRepository<Ammo>>();
-                        services.AddSingleton<IEntityRepository<ArcDiagram, string>, RedisEntityRepository<ArcDiagram>>();
-                        services.AddSingleton<IEntityRepository<ClusterTable, string>, RedisEntityRepository<ClusterTable>>();
-                        services.AddSingleton<IEntityRepository<CriticalDamageTable, string>, RedisEntityRepository<CriticalDamageTable>>();
-                        services.AddSingleton<IEntityRepository<GameEntry, string>, RedisEntityRepository<GameEntry>>();
-                        services.AddSingleton<IEntityRepository<PaperDoll, string>, RedisEntityRepository<PaperDoll>>();
-                        services.AddSingleton<IEntityRepository<Unit, string>, RedisEntityRepository<Unit>>();
-                        services.AddSingleton<IEntityRepository<Weapon, string>, RedisEntityRepository<Weapon>>();
                         services.AddSingleton<CachedEntityRepository<Ammo, string>, CachedEntityRepository<Ammo, string>>();
                         services.AddSingleton<CachedEntityRepository<ArcDiagram, string>, CachedEntityRepository<ArcDiagram, string>>();
                         services.AddSingleton<CachedEntityRepository<ClusterTable, string>, CachedEntityRepository<ClusterTable, string>>();

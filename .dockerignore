@@ -6,3 +6,4 @@
 .git/
 .github/
 CustomNugets/
+**/appsettings.Development.json

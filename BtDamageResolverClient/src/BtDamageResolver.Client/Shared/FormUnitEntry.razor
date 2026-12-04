@@ -210,7 +210,7 @@
                     </div>
                 </div>
             }
-            <ContainerReorderableList Items="@UnitEntry.WeaponBays" OnChanged="@SendUpdate" ShowDragHandle="true">
+            <ContainerReorderableList Items="@UnitEntry.WeaponBays" ItemKey="@(b => b.Id)" OnChanged="@SendUpdate" ShowDragHandle="true">
                 <ItemTemplate Context="weaponBay">
                     <FormWeaponBay @key="@weaponBay.Id" WeaponBay="@weaponBay" UnitEntry="@UnitEntry" Disabled="@isReady" OnUpdated="@SendUpdate" OnDeleted="@OnWeaponBayDeleted" />
                 </ItemTemplate>

@@ -22,6 +22,7 @@
 
             <ContainerReorderableList TItem="UnitEntry"
                 Items="@_userStateController.PlayerState.UnitEntries"
+                ItemKey="@(u => u.Id)"
                 ShowDragHandle="true"
                 ContainerClass="resolver_div_componentlistcontainer"
                 OnChanged="OnUnitsReordered">

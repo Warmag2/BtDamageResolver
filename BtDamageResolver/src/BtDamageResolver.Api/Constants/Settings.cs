@@ -1,4 +1,6 @@
-﻿namespace Faemiyah.BtDamageResolver.Api.Constants;
+﻿using Faemiyah.BtDamageResolver.Api.ClientInterface.Compression;
+
+namespace Faemiyah.BtDamageResolver.Api.Constants;
 
 /// <summary>
 /// Common configuration constants for Orleans usage.
@@ -6,9 +8,14 @@
 public static class Settings
 {
     /// <summary>
-    /// The name of the options block which configures on-wire compression for Redis pub/sub payloads.
+    /// The compression algorithm for on-wire Redis pub/sub payloads. Server and client must agree.
     /// </summary>
-    public const string CompressionOptionsBlockName = "CompressionOptions";
+    public static readonly CompressionProvider CompressionProvider = CompressionProvider.Brotli;
+
+    /// <summary>
+    /// The compression quality (0-11) for on-wire Redis pub/sub payloads. Higher = better ratio but more CPU.
+    /// </summary>
+    public static readonly int CompressionQuality = 4;
 
     /// <summary>
     /// The name of the connection string for the Redis communication bus.
@@ -16,7 +23,7 @@ public static class Settings
     public const string RedisConnectionStringName = "Redis";
 
     /// <summary>
-    /// The name of the connection string for the Postgres database (Orleans clustering, grain storage, and logging).
+    /// The name of the connection string for the Postgres database (Orleans clustering and grain storage).
     /// </summary>
     public const string PostgresConnectionStringName = "Postgres";
 

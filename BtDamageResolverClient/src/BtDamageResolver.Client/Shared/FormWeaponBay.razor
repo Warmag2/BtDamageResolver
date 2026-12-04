@@ -32,7 +32,7 @@
             </div>
         </div>
 
-        <ContainerReorderableList Items="@WeaponBay.Weapons" OnChanged="@OnUpdated" ContainerClass="resolver_div_weaponentrylist" ItemClass="resolver_div_weaponentry" ItemClassSelector="@(w => w.State == WeaponState.Active ? "active" : "inactive")">
+        <ContainerReorderableList Items="@WeaponBay.Weapons" ItemKey="@(w => w.Id)" OnChanged="@OnUpdated" ContainerClass="resolver_div_weaponentrylist" ItemClass="resolver_div_weaponentry" ItemClassSelector="@(w => w.State == WeaponState.Active ? "active" : "inactive")">
             <ItemTemplate Context="weaponEntry">
                 <FormWeaponEntry @key="@weaponEntry.Id" WeaponEntry="@weaponEntry" UnitEntry="@UnitEntry" WeaponBay="@WeaponBay" Disabled="@_userStateController.PlayerState.IsReady" OnUpdated="@OnUpdated" OnDeleted="@OnWeaponDeleted" />
             </ItemTemplate>

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.IO.Compression;
 using System.Text.Json;
+using Faemiyah.BtDamageResolver.Api.Constants;
 using Microsoft.Extensions.Options;
 
 namespace Faemiyah.BtDamageResolver.Api.ClientInterface.Compression;
@@ -12,17 +13,14 @@ namespace Faemiyah.BtDamageResolver.Api.ClientInterface.Compression;
 public class DataHelper
 {
     private readonly JsonSerializerOptions _jsonSerializerOptions;
-    private readonly CompressionOptions _compressionOptions;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DataHelper"/> class.
     /// </summary>
     /// <param name="jsonSerializerOptions">The JSON serializer options.</param>
-    /// <param name="compressionOptions">The compression options.</param>
-    public DataHelper(IOptions<JsonSerializerOptions> jsonSerializerOptions, IOptions<CompressionOptions> compressionOptions)
+    public DataHelper(IOptions<JsonSerializerOptions> jsonSerializerOptions)
     {
         _jsonSerializerOptions = jsonSerializerOptions.Value;
-        _compressionOptions = compressionOptions.Value;
     }
 
     /// <summary>
@@ -73,21 +71,21 @@ public class DataHelper
         return JsonSerializer.SerializeToUtf8Bytes(input, _jsonSerializerOptions);
     }
 
-    private byte[] Compress(byte[] input)
+    private static byte[] Compress(byte[] input)
     {
-        return _compressionOptions.Provider switch
+        return Settings.CompressionProvider switch
         {
-            CompressionProvider.Brotli => BrotliCompress(input, _compressionOptions.Quality),
-            _ => throw new InvalidOperationException($"Unsupported compression provider: {_compressionOptions.Provider}")
+            CompressionProvider.Brotli => BrotliCompress(input, Settings.CompressionQuality),
+            _ => throw new InvalidOperationException($"Unsupported compression provider: {Settings.CompressionProvider}")
         };
     }
 
-    private byte[] Decompress(byte[] input)
+    private static byte[] Decompress(byte[] input)
     {
-        return _compressionOptions.Provider switch
+        return Settings.CompressionProvider switch
         {
             CompressionProvider.Brotli => BrotliDecompress(input),
-            _ => throw new InvalidOperationException($"Unsupported compression provider: {_compressionOptions.Provider}")
+            _ => throw new InvalidOperationException($"Unsupported compression provider: {Settings.CompressionProvider}")
         };
     }
 

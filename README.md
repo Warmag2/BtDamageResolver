@@ -22,7 +22,8 @@ Get it at: https://github.com/Warmag2/Faemiyah.Library
 
 ### Running the application with docker
 
-* Pull this repository into a Linux/Unix server with docker support installed
+* Pull this repository into a Linux/Unix server with Podman installed, with `docker` aliased to it (e.g. the `podman-docker` package)
+* Make sure the `/var/log/containers` directory exists (ideally on a ramdisk). The compose file uses Podman's `k8s-file` log driver to write container logs there, which plain Docker Engine does not support; to run under Docker, change the `logging` blocks in `infra/docker-compose.yml` to `driver: json-file`, keeping `max-size` and dropping `path`.
 * Go to the `infra` folder found in repository root
 * Copy or rename the `.env_sample` file to just `.env`
 * Type a secure password into the password environment variable in the `.env` file
@@ -47,14 +48,15 @@ This starts a PostgreSQL instance on port 5432 with an empty database named `res
 
 To shut the dev database down while keeping its data volume, run `docker compose -f docker-compose.dev.yml down`. Add `-v` to also delete the stored data.
 
+### Running the projects outside containers
+
+The base `appsettings.json` files contain no connection strings; in containers they come from `docker-compose.yml`. To run the silo, client or tools directly (e.g. from an IDE), copy each project's `appsettings.Development.json.sample` to `appsettings.Development.json` and fill in your credentials. These files are gitignored.
+
 ### Troubleshooting
 
 > Unable to connect to the database
 
-On some Docker hosts, containers cannot resolve `host.docker.internal` by default. If the resolver container cannot reach the database, add the following to the `resolver` service in `docker-compose.yml`:
-
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+The `resolver` container reaches the host through `host.docker.internal`, which `docker-compose.yml` already maps to the host gateway. Make sure PostgreSQL listens on an address reachable from the container network (`listen_addresses` in `postgresql.conf`, e.g. `'*'`) and that `pg_hba.conf` allows connections from the container subnet.
 
 > Unexpected characters in the .env file
 

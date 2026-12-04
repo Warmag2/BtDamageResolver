@@ -2,8 +2,10 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using CommandLine;
+using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories.Providers;
+using Faemiyah.BtDamageResolver.Api.Extensions;
+using Faemiyah.Common.Hosting;
 using Faemiyah.Common.Hosting.Logging;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -29,9 +31,12 @@ internal static class Program
     {
         var builder = Host.CreateApplicationBuilder(args);
         builder.Logging.AddFaemiyahLogging();
+        builder.Services.ConfigureJsonSerializerOptions();
+        builder.Services.AddRedisEntityRepositories();
+        builder.Services.AddSingleton<RepositoryProvider>();
+        builder.Services.AddSingleton<DataExporter>();
         using var host = builder.Build();
 
-        var configuration = host.Services.GetRequiredService<IConfiguration>();
         var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
 
         var logger = loggerFactory.CreateLogger("DataExporter");
@@ -40,17 +45,17 @@ internal static class Program
 
         var result = Parser.Default.ParseArguments<DataExportOptions>(args)
             .MapResult(
-                initOptions => RunDataExport(loggerFactory, configuration, initOptions).Result,
+                initOptions => RunDataExport(host.Services, initOptions).Result,
                 errs => 1);
 
         return result;
     }
 
-    private static async Task<int> RunDataExport(ILoggerFactory loggerFactory, IConfiguration configuration, DataExportOptions options)
+    private static async Task<int> RunDataExport(IServiceProvider services, DataExportOptions options)
     {
         try
         {
-            var dataExporter = new DataExporter(loggerFactory, configuration);
+            var dataExporter = services.GetRequiredService<DataExporter>();
             await dataExporter.Work(options);
         }
         catch (Exception e)

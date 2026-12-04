@@ -1,9 +1,7 @@
 using System;
 using System.IO;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Compression;
-using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories;
-using Faemiyah.BtDamageResolver.Api.Constants;
-using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
+using Faemiyah.BtDamageResolver.Api.Extensions;
 using Faemiyah.BtDamageResolver.Client.Communication;
 using Faemiyah.BtDamageResolver.Client.Logic;
 using Faemiyah.Common.Hosting;
@@ -17,7 +15,6 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using StackExchange.Redis;
 
 namespace Faemiyah.BtDamageResolver.Client;
 
@@ -47,7 +44,6 @@ public class Startup
     /// <param name="services">The service collection.</param>
     public void ConfigureServices(IServiceCollection services)
     {
-        services.Configure<CompressionOptions>(Configuration.GetSection(Settings.CompressionOptionsBlockName));
         services.Configure<CircuitOptions>(options =>
         {
             options.DisconnectedCircuitRetentionPeriod = TimeSpan.FromHours(1);
@@ -78,17 +74,7 @@ public class Startup
         });
 
         services.ConfigureJsonSerializerOptions();
-        services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(
-            Configuration.GetConnectionString(Settings.RedisConnectionStringName)
-                ?? throw new InvalidOperationException($"No '{Settings.RedisConnectionStringName}' connection string configured.")));
-        services.AddSingleton<IEntityRepository<Ammo, string>, RedisEntityRepository<Ammo>>();
-        services.AddSingleton<IEntityRepository<ArcDiagram, string>, RedisEntityRepository<ArcDiagram>>();
-        services.AddSingleton<IEntityRepository<ClusterTable, string>, RedisEntityRepository<ClusterTable>>();
-        services.AddSingleton<IEntityRepository<CriticalDamageTable, string>, RedisEntityRepository<CriticalDamageTable>>();
-        services.AddSingleton<IEntityRepository<GameEntry, string>, RedisEntityRepository<GameEntry>>();
-        services.AddSingleton<IEntityRepository<PaperDoll, string>, RedisEntityRepository<PaperDoll>>();
-        services.AddSingleton<IEntityRepository<Unit, string>, RedisEntityRepository<Unit>>();
-        services.AddSingleton<IEntityRepository<Weapon, string>, RedisEntityRepository<Weapon>>();
+        services.AddRedisEntityRepositories();
         services.AddSingleton<CommonData>();
         services.AddSingleton<DataHelper>();
         services.AddScoped<LocalStorage>();
