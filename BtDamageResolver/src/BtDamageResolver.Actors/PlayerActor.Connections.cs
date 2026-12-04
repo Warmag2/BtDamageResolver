@@ -227,9 +227,9 @@ public partial class PlayerActor
         SendDataToClient(EventNames.PlayerOptions, _playerActorState.State.Options);
 
         // Ask for game-related state objects
-        await RequestGameOptions(authenticationToken);
-        await RequestGameState(authenticationToken);
-        await RequestDamageReports(authenticationToken);
+        await RequestGameOptions();
+        await RequestGameState();
+        await RequestDamageReports();
         await RequestTargetNumbers();
 
         // Respond with a connection response carrying the token, addressed only to the requesting browser session.

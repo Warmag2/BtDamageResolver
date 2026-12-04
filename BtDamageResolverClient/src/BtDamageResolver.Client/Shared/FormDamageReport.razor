@@ -19,18 +19,12 @@
         }
         else
         {
-            if (!_userStateController.UnitList.ContainsKey(DamageReport.TargetUnitId))
-            {
-                unitAttackString = "Unknown unit (Unknown player)";
-            }
-            else
-            {
-                var firingUnitId = DamageReport.FiringUnitIds.Single();
-                var firingUnitPlayerId = _userStateController.UnitList.ContainsKey(firingUnitId) ? _userStateController.UnitList[firingUnitId].PlayerId : "Unknown player";
-                unitAttackString = attackingUnitOwnedByYou ?
-                    $"{DamageReport.FiringUnitNames[firingUnitId]}" :
-                    $"{DamageReport.FiringUnitNames[firingUnitId]} ({firingUnitPlayerId})";
-            }
+            var firingUnitId = DamageReport.FiringUnitIds.Single();
+            var firingUnitName = DamageReport.FiringUnitNames.TryGetValue(firingUnitId, out var storedFiringUnitName) ? storedFiringUnitName : "Unknown unit";
+            var firingUnitPlayerId = _userStateController.UnitList.TryGetValue(firingUnitId, out var firingUnit) ? firingUnit.PlayerId : "Unknown player";
+            unitAttackString = attackingUnitOwnedByYou ?
+                firingUnitName :
+                $"{firingUnitName} ({firingUnitPlayerId})";
         }
     }
     else 
@@ -38,16 +32,10 @@
         unitAttackString = "Multiple attackers";
     }
 
-    if (!_userStateController.UnitList.ContainsKey(DamageReport.TargetUnitId))
-    {
-        unitDefenseString = "Unknown unit (Unknown player)";
-    }
-    else
-    {
-        unitDefenseString = defendingUnitOwnedByYou ?
-            $"{DamageReport.TargetUnitName}" :
-            $"{DamageReport.TargetUnitName} ({_userStateController.UnitList[DamageReport.TargetUnitId].PlayerId})";
-    }
+    var targetUnitPlayerId = _userStateController.UnitList.TryGetValue(DamageReport.TargetUnitId, out var targetUnit) ? targetUnit.PlayerId : "Unknown player";
+    unitDefenseString = defendingUnitOwnedByYou ?
+        DamageReport.TargetUnitName :
+        $"{DamageReport.TargetUnitName} ({targetUnitPlayerId})";
 }
 
 <div class="resolver_div_componentcontainer resolver_div_damagereportcontainer @(defendingUnitOwnedByYou ? "incomingdamage" : "outgoingdamage")">

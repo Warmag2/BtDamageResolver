@@ -121,7 +121,7 @@ public partial class PlayerActor
         {
             _logger.LogError(ex, "Unhandled exception while processing player state update for player {PlayerId}.", this.GetPrimaryKeyString());
             // TODO: Send a generic error message instead of exception details once development stabilizes.
-            SendErrorMessageToClient($"{ex.Message}\n{ex.StackTrace}");
+            SendErrorMessageToClient(ex.ToString());
         }
 
         return false;

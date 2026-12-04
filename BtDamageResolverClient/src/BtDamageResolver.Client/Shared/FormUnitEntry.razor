@@ -314,187 +314,64 @@
         SendUpdate();
     }
 
-    private void OnGunneryChanged(int gunnery)
+    private void OnGunneryChanged(int gunnery) => Set(UnitEntry.Gunnery, gunnery, v => UnitEntry.Gunnery = v);
+
+    private void OnHeatChanged(int heat) => Set(UnitEntry.Consumables.Heat, heat, v => UnitEntry.Consumables.Heat = v);
+
+    private void OnJumpJetsChanged(int jumpJets) => Set(UnitEntry.JumpJets, jumpJets, v => UnitEntry.JumpJets = v);
+
+    private void OnNameChanged(string name) => Set(UnitEntry.Name, name, v => UnitEntry.Name = v);
+
+    private void OnPenaltyChanged(int penalty) => Set(UnitEntry.Consumables.Penalty, penalty, v => UnitEntry.Consumables.Penalty = v);
+
+    private void OnPilotingChanged(int piloting) => Set(UnitEntry.Piloting, piloting, v => UnitEntry.Piloting = v);
+
+    private void OnSpeedChanged(int speed) => Set(UnitEntry.Speed, speed, v => UnitEntry.Speed = v);
+
+    private void OnStaticDataHiddenChanged(bool staticDataShown) => Set(UnitEntry.StaticDataHidden, !staticDataShown, v => UnitEntry.StaticDataHidden = v);
+
+    private void OnTonnageChanged(int tonnage) => Set(UnitEntry.Tonnage, tonnage, v => UnitEntry.Tonnage = v);
+
+    private void OnTroopersChanged(int troopers) => Set(UnitEntry.Troopers, troopers, v => UnitEntry.Troopers = v);
+
+    // Automatically alter heat by a corresponding amount if number of sinks is changed.
+    // The rationalization is that if the unit took damage last turn before sinking and the player adjusts
+    // the number of sinks after turn resolution, the calculated value was made with too many sinks.
+    private void OnSinksChanged(int sinks) => Set(UnitEntry.Sinks, sinks, v =>
     {
-        if (UnitEntry.Gunnery != gunnery)
+        UnitEntry.Consumables.Heat = Math.Max(0, UnitEntry.Consumables.Heat + UnitEntry.Sinks - v);
+        UnitEntry.Sinks = v;
+    });
+
+    private void OnUnitTypeChanged(UnitType unitType) => Set(UnitEntry.Type, unitType, v => UnitEntry.Type = v);
+
+    private void OnMovementClassChanged(MovementClass movementClass) => Set(UnitEntry.MovementClass, movementClass, v =>
+    {
+        UnitEntry.MovementClass = v;
+
+        if (v is MovementClass.Immobile or MovementClass.Stationary)
         {
-            UnitEntry.Gunnery = gunnery;
-            SendUpdate();
+            UnitEntry.Movement = 0;
         }
-    }
+    });
 
-    private void OnHeatChanged(int heat)
+    private void OnEvasionChanged(bool evading) => Set(UnitEntry.Evading, evading, v => UnitEntry.Evading = v);
+
+    private void OnMovementChanged(int movement) => Set(UnitEntry.Movement, movement, v => UnitEntry.Movement = v);
+
+    private void OnMultiTargetChanged(bool multiTarget) => Set(UnitEntry.MultiTarget, multiTarget, v => UnitEntry.MultiTarget = v);
+
+    private void OnStanceChanged(Stance stance) => Set(UnitEntry.Stance, stance, v => UnitEntry.Stance = v);
+
+    private void OnNarcedChanged(bool narced) => Set(UnitEntry.Narced, narced, v => UnitEntry.Narced = v);
+
+    private void OnTaggedChanged(bool tagged) => Set(UnitEntry.Tagged, tagged, v => UnitEntry.Tagged = v);
+
+    private void Set<T>(T current, T value, Action<T> apply)
     {
-        if (UnitEntry.Consumables.Heat != heat)
+        if (!EqualityComparer<T>.Default.Equals(current, value))
         {
-            UnitEntry.Consumables.Heat = heat;
-            SendUpdate();
-        }
-    }
-
-    private void OnJumpJetsChanged(int jumpJets)
-    {
-        if (UnitEntry.JumpJets != jumpJets)
-        {
-            UnitEntry.JumpJets = jumpJets;
-            SendUpdate();
-        }
-    }
-
-    private void OnNameChanged(string name)
-    {
-        if (UnitEntry.Name != name)
-        {
-            UnitEntry.Name = name;
-            SendUpdate();
-        }
-    }
-
-    private void OnPenaltyChanged(int penalty)
-    {
-        if (UnitEntry.Consumables.Penalty != penalty)
-        {
-            UnitEntry.Consumables.Penalty = penalty;
-            SendUpdate();
-        }
-    }
-
-    private void OnPilotingChanged(int piloting)
-    {
-        if (UnitEntry.Piloting != piloting)
-        {
-            UnitEntry.Piloting = piloting;
-            SendUpdate();
-        }
-    }
-
-    private void OnSpeedChanged(int speed)
-    {
-        if (UnitEntry.Speed != speed)
-        {
-            UnitEntry.Speed = speed;
-            SendUpdate();
-        }
-    }
-
-    private void OnStaticDataHiddenChanged(bool staticDataHidden)
-    {
-        if (UnitEntry.StaticDataHidden != !staticDataHidden)
-        {
-            UnitEntry.StaticDataHidden = !staticDataHidden;
-            SendUpdate();
-        }
-    }
-
-    private void OnTonnageChanged(int tonnage)
-    {
-        if (UnitEntry.Tonnage != tonnage)
-        {
-            UnitEntry.Tonnage = tonnage;
-            SendUpdate();
-        }
-    }
-
-    private void OnTroopersChanged(int troopers)
-    {
-        if (UnitEntry.Troopers != troopers)
-        {
-            UnitEntry.Troopers = troopers;
-            SendUpdate();
-        }
-    }
-
-    private void OnSinksChanged(int sinks)
-    {
-        if (UnitEntry.Sinks != sinks)
-        {
-            // Automatically alter heat by a corresponding amount if number of sinks is changed.
-            // The rationalization is that if the unit took damage last turn before sinking and the player adjusts
-            // the number of sinks after turn resolution, the calculated value was made with too many sinks.
-            UnitEntry.Consumables.Heat += UnitEntry.Sinks - sinks;
-            UnitEntry.Sinks = sinks;
-            if (UnitEntry.Consumables.Heat < 0)
-            {
-                UnitEntry.Consumables.Heat = 0;
-            }
-            SendUpdate();
-        }
-    }
-
-    private void OnUnitTypeChanged(UnitType unitType)
-    {
-        if (UnitEntry.Type != unitType)
-        {
-            UnitEntry.Type = unitType;
-            SendUpdate();
-        }
-    }
-
-    private void OnMovementClassChanged(MovementClass movementClass)
-    {
-        if (UnitEntry.MovementClass != movementClass)
-        {
-            UnitEntry.MovementClass = movementClass;
-
-            if (UnitEntry.MovementClass == MovementClass.Immobile || UnitEntry.MovementClass == MovementClass.Stationary)
-            {
-                UnitEntry.Movement = 0;
-            }
-
-            SendUpdate();
-        }
-    }
-
-    private void OnEvasionChanged(bool evading)
-    {
-        if (UnitEntry.Evading != evading)
-        {
-            UnitEntry.Evading = evading;
-            SendUpdate();
-        }
-    }
-
-    private void OnMovementChanged(int movement)
-    {
-        if (UnitEntry.Movement != movement)
-        {
-            UnitEntry.Movement = movement;
-            SendUpdate();
-        }
-    }
-
-    private void OnMultiTargetChanged(bool multiTarget)
-    {
-        if (UnitEntry.MultiTarget != multiTarget)
-        {
-            UnitEntry.MultiTarget = multiTarget;
-            SendUpdate();
-        }
-    }
-
-    private void OnStanceChanged(Stance stance)
-    {
-        if (UnitEntry.Stance != stance)
-        {
-            UnitEntry.Stance = stance;
-            SendUpdate();
-        }
-    }
-
-    private void OnNarcedChanged(bool narced)
-    {
-        if (UnitEntry.Narced != narced)
-        {
-            UnitEntry.Narced = narced;
-            SendUpdate();
-        }
-    }
-
-    private void OnTaggedChanged(bool tagged)
-    {
-        if (UnitEntry.Tagged != tagged)
-        {
-            UnitEntry.Tagged = tagged;
+            apply(value);
             SendUpdate();
         }
     }
@@ -510,7 +387,6 @@
         if (_userStateController.PlayerState.UnitEntries.MoveUp(UnitEntry))
         {
             _userStateController.NotifyPlayerDataUpdated();
-            _userStateController.NotifyPlayerUnitListUpdated();
         }
     }
 
@@ -519,7 +395,6 @@
         if (_userStateController.PlayerState.UnitEntries.MoveDown(UnitEntry))
         {
             _userStateController.NotifyPlayerDataUpdated();
-            _userStateController.NotifyPlayerUnitListUpdated();
         }
     }
 

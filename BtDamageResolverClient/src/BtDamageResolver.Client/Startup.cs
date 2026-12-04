@@ -52,11 +52,10 @@ public class Startup
         {
             options.DisconnectedCircuitRetentionPeriod = TimeSpan.FromHours(1);
 
-            // Each retained disconnected circuit keeps its scoped Redis subscription alive and
-            // continues processing its game's messages, so this cap bounds background CPU as well
-            // as memory. Raised to 256 to allow many simultaneously-paused phone clients to reconnect
-            // to their existing circuit within the retention window.
-            options.DisconnectedCircuitMaxRetained = 128;
+            // Each retained disconnected circuit keeps its scoped Redis subscription and processes its player's
+            // messages as if the player were still connected. Idle circuits use no CPU, only memory, so this
+            // cap is generous to let many paused phone clients reconnect to their existing circuit.
+            options.DisconnectedCircuitMaxRetained = 256;
         })
         .Configure<HttpConnectionDispatcherOptions>(options =>
         {
@@ -105,10 +104,15 @@ public class Startup
     /// <param name="env">The web host environment.</param>
     public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
     {
-        app.UseForwardedHeaders(new ForwardedHeadersOptions
+        // The client port is published only on the host's loopback, but container port forwarding rewrites the source
+        // address, so the reverse proxy is not seen as loopback. Trust forwarded headers from any source.
+        var forwardedHeadersOptions = new ForwardedHeadersOptions
         {
             ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-        });
+        };
+        forwardedHeadersOptions.KnownIPNetworks.Clear();
+        forwardedHeadersOptions.KnownProxies.Clear();
+        app.UseForwardedHeaders(forwardedHeadersOptions);
 
         if (env.IsDevelopment())
         {

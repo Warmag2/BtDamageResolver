@@ -1,7 +1,5 @@
-﻿using System;
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Actors.Abstractions;
-using Faemiyah.BtDamageResolver.Api.Constants;
 using Microsoft.Extensions.Logging;
 using Orleans;
 
@@ -12,33 +10,25 @@ namespace Faemiyah.BtDamageResolver.Actors;
 /// </summary>
 public partial class PlayerActor
 {
-    /// <inheritdoc />
-    public async Task<bool> RequestDamageReports(Guid authenticationToken)
+    /// <summary>
+    /// Request a full list of damage reports from the game this player is in.
+    /// </summary>
+    /// <remarks>No outside call path so authentication is not needed.</remarks>
+    private async Task RequestDamageReports()
     {
-        if (!CheckAuthentication(authenticationToken))
-        {
-            return false;
-        }
-
-        _logger.LogInformation("Player {PlayerId} requested damage reports.", this.GetPrimaryKeyString());
-
         if (IsConnectedToGame())
         {
+            _logger.LogInformation("Player {PlayerId} requested damage reports from game {GameId}.", this.GetPrimaryKeyString(), _playerActorState.State.GameId);
             await GrainFactory.GetGrain<IGameActor>(_playerActorState.State.GameId).RequestDamageReports(this.GetPrimaryKeyString());
-            return true;
         }
-
-        return false;
     }
 
-    /// <inheritdoc />
-    public async Task<bool> RequestGameOptions(Guid authenticationToken)
+    /// <summary>
+    /// Request the options of the game this player is in.
+    /// </summary>
+    /// <remarks>No outside call path so authentication is not needed.</remarks>
+    private async Task RequestGameOptions()
     {
-        if (!CheckAuthentication(authenticationToken))
-        {
-            return false;
-        }
-
         if (IsConnectedToGame())
         {
             _logger.LogInformation("Player {PlayerId} requested game options from game {GameId}.", this.GetPrimaryKeyString(), _playerActorState.State.GameId);
@@ -48,18 +38,14 @@ public partial class PlayerActor
         {
             _logger.LogInformation("Player {PlayerId} requested game options, but is not in a game.", this.GetPrimaryKeyString());
         }
-
-        return true;
     }
 
-    /// <inheritdoc />
-    public async Task<bool> RequestGameState(Guid authenticationToken)
+    /// <summary>
+    /// Request a full game state from the game this player is in, or send only this player's own state when not in a game.
+    /// </summary>
+    /// <remarks>No outside call path so authentication is not needed.</remarks>
+    private async Task RequestGameState()
     {
-        if (!CheckAuthentication(authenticationToken))
-        {
-            return false;
-        }
-
         if (IsConnectedToGame())
         {
             _logger.LogInformation("Player {PlayerId} requested game state from game {GameId}.", this.GetPrimaryKeyString(), _playerActorState.State.GameId);
@@ -70,22 +56,6 @@ public partial class PlayerActor
             _logger.LogInformation("Player {PlayerId} requested game state, but is not in a game. Sending only player own state.", this.GetPrimaryKeyString());
             SendOnlyThisPlayerGameStateToClient();
         }
-
-        return true;
-    }
-
-    /// <inheritdoc />
-    public Task<bool> RequestPlayerOptions(Guid authenticationToken)
-    {
-        if (!CheckAuthentication(authenticationToken))
-        {
-            return Task.FromResult(false);
-        }
-
-        _logger.LogInformation("Player {PlayerId} requested player options.", this.GetPrimaryKeyString());
-        SendDataToClient(EventNames.PlayerOptions, _playerActorState.State.Options);
-
-        return Task.FromResult(true);
     }
 
     /// <summary>

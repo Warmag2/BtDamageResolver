@@ -217,6 +217,8 @@
 
     private void SendPlayerState()
     {
+        // Invalid unit flags describe the last sent state. The server re-flags any still invalid units in its error response.
+        _userStateController.InvalidUnitIds = null;
         _resolverCommunicator.SendPlayerState(_userStateController.PlayerState);
     }
 
@@ -255,8 +257,6 @@
         _dispatcher.Off(EventNames.GameState);
         _dispatcher.Off(EventNames.PlayerOptions);
         _dispatcher.Off(EventNames.TargetNumbers);
-
-        _resolverCommunicator?.Dispose();
 
         return ValueTask.CompletedTask;
     }

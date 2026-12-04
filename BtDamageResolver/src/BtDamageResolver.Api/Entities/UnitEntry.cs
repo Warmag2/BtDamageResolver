@@ -249,17 +249,24 @@ public partial class UnitEntry : Unit, IEntityWithRulesValidation
             case MovementClass.Normal:
                 return GetCurrentSpeedInternal(accountForHeat);
             case MovementClass.Fast:
-                return (int)Math.Ceiling(GetCurrentSpeedInternal(accountForHeat) * 1.5m);
+                return GetFastSpeed(GetCurrentSpeedInternal(accountForHeat));
             case MovementClass.Masc:
                 return GetCurrentSpeedInternal(accountForHeat) * 2;
             case MovementClass.Jump:
                 return JumpJets;
             case MovementClass.OutOfControl:
-                return (int)Math.Ceiling(GetCurrentSpeedInternal(accountForHeat) * 1.5m);
+                return GetFastSpeed(GetCurrentSpeedInternal(accountForHeat));
             default:
                 throw new InvalidOperationException($"No current speed handling for movement class: {MovementClass}");
         }
     }
+
+    /// <summary>
+    /// Gets the fast speed (running, flanking or high thrust) corresponding to a given base speed.
+    /// </summary>
+    /// <param name="speed">The base speed.</param>
+    /// <returns>The fast speed.</returns>
+    public static int GetFastSpeed(int speed) => (int)Math.Ceiling(speed * 1.5m);
 
     /// <summary>
     /// Provides a true copy of the unit.

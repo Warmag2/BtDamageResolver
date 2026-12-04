@@ -307,16 +307,6 @@ public static class VisualStyleController
     }
 
     /// <summary>
-    /// Gets a class for active indication.
-    /// </summary>
-    /// <param name="active">Active or not.</param>
-    /// <returns>The correct class for active indication.</returns>
-    public static string GetActiveClass(bool active)
-    {
-        return active ? "active" : "inactive";
-    }
-
-    /// <summary>
     /// Gets the correct style for a given ammo level.
     /// </summary>
     /// <param name="ammo">The amount of ammo that has been spent.</param>

@@ -685,6 +685,9 @@ dotnet_diagnostic.IDE0130.severity = error
 # Namespaces should be per-file
 dotnet_diagnostic.IDE0161.severity = error
 
+# Don't care about main style program
+dotnet_diagnostic.IDE0211.severity = none
+
 # Prefer readonly
 dotnet_diagnostic.IDE0250.severity = suggestion
 

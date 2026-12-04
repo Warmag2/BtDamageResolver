@@ -2,30 +2,34 @@
     Base
 *******************************************************************************/
 
-html, body {
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    line-height: 1.5;
 }
 
-a, .btn-link {
-    color: #0366d6;
+svg {
+    vertical-align: middle;
 }
 
-.btn-primary {
-    color: #fff;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
+table {
+    border-collapse: collapse;
 }
 
-.valid.modified:not([type=checkbox]) {
-    outline: 1px solid #26b050;
+th {
+    text-align: inherit;
 }
 
-.invalid {
-    outline: 1px solid red;
-}
-
-.validation-message {
-    color: red;
+button, input, select {
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
 }
 
 #blazor-error-ui {

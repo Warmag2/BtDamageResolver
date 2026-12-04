@@ -1,10 +1,10 @@
-﻿@inherits BaseFaemiyahComponent
+﻿@inherits TargetNumberAwareComponent
 @using Faemiyah.BtDamageResolver.Api.Enums
 @using Faemiyah.BtDamageResolver.Api.Entities
+@using Faemiyah.BtDamageResolver.Api.Extensions
 @using Faemiyah.BtDamageResolver.Client.Logic
 @inject CommonData _commonData
 @inject UserStateController _userStateController
-@implements IDisposable
 
 @{
     var targetNumberUpdate = _userStateController.GetTargetNumberUpdateSingleWeapon(Unit.Id, WeaponEntry.Id);
@@ -19,7 +19,7 @@
         @($"{WeaponEntry.Amount}x")
     </div>
     <div class="resolver_div_componentcell">
-        @($"{(WeaponEntry.Modifier >= 0 ? "+" : string.Empty)}{WeaponEntry.Modifier}")
+        @WeaponEntry.Modifier.ToStringExplicit()
     </div>
     <div class="resolver_div_componentcell">
         <div class="resolver_div_unitinformation_data">@WeaponEntry.WeaponName</div>
@@ -34,34 +34,11 @@
 
 @code
 {
-    private DateTime _targetNumberTimeStamp;
-
     [Parameter]
     public UnitEntry Unit { get; set; }
 
     [Parameter]
     public WeaponEntry WeaponEntry { get; set; }
 
-    protected override void OnInitialized()
-    {
-        _targetNumberTimeStamp = _userStateController.GetTargetNumberUpdate(Unit.Id)?.TimeStamp ?? DateTime.MinValue;
-        _userStateController.OnTargetNumbersUpdated += CheckRefresh;
-    }
-
-    // Only re-render when the target number update for THIS unit actually changed,
-    // rather than on every global target number packet.
-    private void CheckRefresh()
-    {
-        var timeStamp = _userStateController.GetTargetNumberUpdate(Unit.Id)?.TimeStamp ?? DateTime.MinValue;
-        if (timeStamp != _targetNumberTimeStamp)
-        {
-            _targetNumberTimeStamp = timeStamp;
-            InvokeStateChange();
-        }
-    }
-
-    public void Dispose()
-    {
-        _userStateController.OnTargetNumbersUpdated -= CheckRefresh;
-    }
+    protected override Guid TargetNumberUnitId => Unit.Id;
 }

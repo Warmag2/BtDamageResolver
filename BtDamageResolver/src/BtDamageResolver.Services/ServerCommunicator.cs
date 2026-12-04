@@ -86,50 +86,6 @@ public class ServerCommunicator : RedisServerCommunicator
     }
 
     /// <inheritdoc />
-    public override async Task HandleGetDamageReportsRequest(byte[] getDamageReportsRequest, Guid correlationId)
-    {
-        var unpackedGetDamageReportsRequest = DataHelper.Unpack<GetDamageReportsRequest>(getDamageReportsRequest);
-
-        if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedGetDamageReportsRequest.PlayerName).RequestDamageReports(unpackedGetDamageReportsRequest.AuthenticationToken))
-        {
-            LogError(unpackedGetDamageReportsRequest);
-        }
-    }
-
-    /// <inheritdoc />
-    public override async Task HandleGetGameOptionsRequest(byte[] getGameOptionsRequest, Guid correlationId)
-    {
-        var unpackedGetGameOptionsRequest = DataHelper.Unpack<GetGameOptionsRequest>(getGameOptionsRequest);
-
-        if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedGetGameOptionsRequest.PlayerName).RequestGameOptions(unpackedGetGameOptionsRequest.AuthenticationToken))
-        {
-            LogError(unpackedGetGameOptionsRequest);
-        }
-    }
-
-    /// <inheritdoc />
-    public override async Task HandleGetGameStateRequest(byte[] getGameStateRequest, Guid correlationId)
-    {
-        var unpackedGetGameStateRequest = DataHelper.Unpack<GetGameStateRequest>(getGameStateRequest);
-
-        if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedGetGameStateRequest.PlayerName).RequestGameState(unpackedGetGameStateRequest.AuthenticationToken))
-        {
-            LogError(unpackedGetGameStateRequest);
-        }
-    }
-
-    /// <inheritdoc />
-    public override async Task HandleGetPlayerOptionsRequest(byte[] getPlayerOptionsRequest, Guid correlationId)
-    {
-        var unpackedGetPlayerOptionsRequest = DataHelper.Unpack<GetPlayerOptionsRequest>(getPlayerOptionsRequest);
-
-        if (!await _grainFactory.GetGrain<IPlayerActor>(unpackedGetPlayerOptionsRequest.PlayerName).RequestPlayerOptions(unpackedGetPlayerOptionsRequest.AuthenticationToken))
-        {
-            LogError(unpackedGetPlayerOptionsRequest);
-        }
-    }
-
-    /// <inheritdoc />
     public override async Task HandleForceReadyRequest(byte[] forceReadyRequest, Guid correlationId)
     {
         var unpackedForceReadyRequest = DataHelper.Unpack<ForceReadyRequest>(forceReadyRequest);

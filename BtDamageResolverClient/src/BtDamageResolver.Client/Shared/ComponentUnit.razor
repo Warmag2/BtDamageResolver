@@ -48,7 +48,7 @@
         <div class="resolver_div_componentrow">
             <div class="resolver_div_componentcell">Movement</div>
             <div class="resolver_div_componentcell">
-                @UnitEntry.Speed/@((int)Math.Ceiling((decimal)UnitEntry.Speed * 1.5m))/@UnitEntry.JumpJets
+                @UnitEntry.Speed/@UnitEntry.GetFastSpeed(UnitEntry.Speed)/@UnitEntry.JumpJets
                 &mdash;
                 @UnitEntry.MovementClass
                 &mdash;

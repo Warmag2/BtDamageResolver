@@ -1,9 +1,8 @@
-﻿@inherits BaseFaemiyahComponent
+﻿@inherits TargetNumberAwareComponent
 @using Faemiyah.BtDamageResolver.Api.Entities
 @using Faemiyah.BtDamageResolver.Api.Constants
 @using Faemiyah.BtDamageResolver.Client.Logic
 @inject UserStateController _userStateController
-@implements IDisposable
 
 @{
     var targetNumberUpdate = _userStateController.GetTargetNumberUpdate(UnitEntry.Id);
@@ -47,31 +46,8 @@
 
 @code
 {
-    private DateTime _targetNumberTimeStamp;
-
     [Parameter]
     public UnitEntry UnitEntry { get; set; }
 
-    protected override void OnInitialized()
-    {
-        _targetNumberTimeStamp = _userStateController.GetTargetNumberUpdate(UnitEntry.Id)?.TimeStamp ?? DateTime.MinValue;
-        _userStateController.OnTargetNumbersUpdated += CheckRefresh;
-    }
-
-    // Only re-render when the target number update for THIS unit actually changed,
-    // rather than on every global target number packet.
-    private void CheckRefresh()
-    {
-        var timeStamp = _userStateController.GetTargetNumberUpdate(UnitEntry.Id)?.TimeStamp ?? DateTime.MinValue;
-        if (timeStamp != _targetNumberTimeStamp)
-        {
-            _targetNumberTimeStamp = timeStamp;
-            InvokeStateChange();
-        }
-    }
-
-    public void Dispose()
-    {
-        _userStateController.OnTargetNumbersUpdated -= CheckRefresh;
-    }
+    protected override Guid TargetNumberUnitId => UnitEntry.Id;
 }

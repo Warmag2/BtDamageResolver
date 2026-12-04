@@ -22,6 +22,8 @@ public class UserStateController
     private HashSet<Guid> _invalidUnitIds = [];
     private ConcurrentDictionary<Guid, (string PlayerId, UnitEntry Unit)> _unitList = [];
     private long _unitListHash;
+    private readonly Dictionary<Guid, SortedDictionary<string, Guid>> _targetsForUnitCache = [];
+    private SortedDictionary<string, Guid> _unitIdsCache;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="UserStateController"/> class.
@@ -45,11 +47,6 @@ public class UserStateController
     /// Event for when available unit list changes.
     /// </summary>
     public event Action OnGameUnitListUpdated;
-
-    /// <summary>
-    /// Event for when player unit list gets changed.
-    /// </summary>
-    public event Action OnPlayerUnitListUpdated;
 
     /// <summary>
     /// Event for when game state changes.
@@ -181,19 +178,10 @@ public class UserStateController
     /// <summary>
     /// Unit list, with player IDs included.
     /// </summary>
-    public ConcurrentDictionary<Guid, (string PlayerId, UnitEntry Unit)> UnitList
-    {
-        get => _unitList;
-        set
-        {
-            _unitList = value;
-            _unitListHash = string.Join("-", _unitList.Select(u => $"({u.Key}:{u.Value.PlayerId}:{u.Value.Unit.Name})")).Fnv1aHash64();
-            OnGameUnitListUpdated?.Invoke();
-        }
-    }
+    public ConcurrentDictionary<Guid, (string PlayerId, UnitEntry Unit)> UnitList => _unitList;
 
     /// <summary>
-    /// Unit list hash which accounts for units and their names.
+    /// Unit list hash which accounts for units, their owners, names and types.
     /// </summary>
     public long UnitListHash => _unitListHash;
 
@@ -267,6 +255,11 @@ public class UserStateController
     public DateTime ComparisonTime => PlayerOptions?.HighlightUnalteredFields == true && GameState != null ? GameState.TurnTimeStamp : DateTime.MinValue;
 
     /// <summary>
+    /// Whether this player is the admin of the game they are connected to.
+    /// </summary>
+    public bool IsAdmin => IsConnectedToGame && GameState?.AdminId == PlayerName;
+
+    /// <summary>
     /// Gets the type of the given unit.
     /// </summary>
     /// <param name="unitId">The ID of the unit.</param>
@@ -300,9 +293,14 @@ public class UserStateController
     /// Gets all valid targets for an unit.
     /// </summary>
     /// <param name="unitId">The unit ID.</param>
-    /// <returns>Dictionary containing the names and IDs of all valid targets for this unit.</returns>
+    /// <returns>Dictionary containing the names and IDs of all valid targets for this unit. Shared and cached until the unit list changes; do not modify.</returns>
     public SortedDictionary<string, Guid> GetTargetsForUnit(Guid unitId)
     {
+        if (_targetsForUnitCache.TryGetValue(unitId, out var cachedTargetsForUnit))
+        {
+            return cachedTargetsForUnit;
+        }
+
         var targetsForUnit = new SortedDictionary<string, Guid>();
 
         foreach (var (playerId, unit) in UnitList.Values)
@@ -313,21 +311,30 @@ public class UserStateController
             }
         }
 
+        _targetsForUnitCache[unitId] = targetsForUnit;
+
         return targetsForUnit;
     }
 
     /// <summary>
     /// Gets all unit IDs.
     /// </summary>
-    /// <returns>Dictionary containing all names and IDs of units.</returns>
+    /// <returns>Dictionary containing all names and IDs of units. Shared and cached until the unit list changes; do not modify.</returns>
     public SortedDictionary<string, Guid> GetUnitIds()
     {
+        if (_unitIdsCache != null)
+        {
+            return _unitIdsCache;
+        }
+
         var dictionary = new SortedDictionary<string, Guid>();
 
         foreach (var (playerId, unit) in UnitList.Values)
         {
             dictionary.TryAdd($"{unit.Name} ({playerId})", unit.Id);
         }
+
+        _unitIdsCache = dictionary;
 
         return dictionary;
     }
@@ -374,17 +381,6 @@ public class UserStateController
         if (PlayerState != null)
         {
             OnGameUnitListUpdated?.Invoke();
-        }
-    }
-
-    /// <summary>
-    /// Notification for when player list orders change.
-    /// </summary>
-    public void NotifyPlayerUnitListUpdated()
-    {
-        if (PlayerState != null)
-        {
-            OnPlayerUnitListUpdated?.Invoke();
         }
     }
 
@@ -523,34 +519,22 @@ public class UserStateController
                 }
             }
         }
-        else
-        {
-            UnitList.Clear();
-        }
-
         newUnitList.TryAdd(Guid.Empty, ("N/A", new UnitEntry { Id = Guid.Empty, Name = " NO TARGET" }));
 
-        // Only perform dictionary swap if the list has actually changed
-        // Be careful about this optimization. Might be wisest to always change the unit list.
-        if (UnitList.Count != newUnitList.Count || newUnitList.Any(u => !UnitList.ContainsKey(u.Key)))
+        // Always swap, so that the list refers to the freshly deserialized units. The hash is a value snapshot rather than
+        // a reference comparison, because our own units are edited in place and would otherwise compare equal to themselves.
+        var newUnitListHash = string.Join("-", newUnitList.OrderBy(u => u.Key).Select(u => $"({u.Key}:{u.Value.PlayerId}:{u.Value.Unit.Name}:{u.Value.Unit.Type})")).Fnv1aHash64();
+        _unitList = newUnitList;
+
+        if (newUnitListHash == _unitListHash)
         {
-            UnitList = newUnitList;
-            return true;
-        }
-        else
-        {
-            // We are also forced to check deeper if the units do not belong to the same players or their names or types have changed
-            foreach (var newUnit in newUnitList)
-            {
-                var oldUnit = UnitList[newUnit.Key];
-                if (oldUnit.PlayerId != newUnit.Value.PlayerId || oldUnit.Unit.Name != newUnit.Value.Unit.Name || oldUnit.Unit.Type != newUnit.Value.Unit.Type)
-                {
-                    UnitList = newUnitList;
-                    return true;
-                }
-            }
+            return false;
         }
 
-        return false;
+        _unitListHash = newUnitListHash;
+        _targetsForUnitCache.Clear();
+        _unitIdsCache = null;
+
+        return true;
     }
 }

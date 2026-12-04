@@ -65,38 +65,6 @@ public interface IServerCommunicator
     Task HandleDisconnectRequest(byte[] disconnectRequest, Guid correlationId);
 
     /// <summary>
-    /// Handle an incoming <see cref="GetDamageReportsRequest"/>.
-    /// </summary>
-    /// <param name="getDamageReportsRequest">The get damage reports request.</param>
-    /// <param name="correlationId">The correlation ID.</param>
-    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-    Task HandleGetDamageReportsRequest(byte[] getDamageReportsRequest, Guid correlationId);
-
-    /// <summary>
-    /// Handle an incoming <see cref="GetGameOptionsRequest"/>.
-    /// </summary>
-    /// <param name="getGameOptionsRequest">The get game options request.</param>
-    /// <param name="correlationId">The correlation ID.</param>
-    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-    Task HandleGetGameOptionsRequest(byte[] getGameOptionsRequest, Guid correlationId);
-
-    /// <summary>
-    /// Handle an incoming <see cref="GetGameStateRequest"/>.
-    /// </summary>
-    /// <param name="getGameStateRequest">The get game state request.</param>
-    /// <param name="correlationId">The correlation ID.</param>
-    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-    Task HandleGetGameStateRequest(byte[] getGameStateRequest, Guid correlationId);
-
-    /// <summary>
-    /// Handle an incoming <see cref="GetPlayerOptionsRequest"/>.
-    /// </summary>
-    /// <param name="getPlayerOptionsRequest">The get player options request.</param>
-    /// <param name="correlationId">The correlation ID.</param>
-    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-    Task HandleGetPlayerOptionsRequest(byte[] getPlayerOptionsRequest, Guid correlationId);
-
-    /// <summary>
     /// Handle an incoming <see cref="ForceReadyRequest"/>.
     /// </summary>
     /// <param name="forceReadyRequest">The force ready request.</param>

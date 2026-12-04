@@ -6,10 +6,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Faemiyah.BtDamageResolver.Api" Version="0.0.484" />
+    <PackageReference Include="Faemiyah.BtDamageResolver.Api" Version="0.0.486" />
     <PackageReference Include="Faemiyah.Common" Version="0.1.2" />
     <PackageReference Include="Faemiyah.Common.Hosting" Version="0.1.2" />
-    <PackageReference Include="Faemiyah.Ui" Version="0.3.0" />
+    <PackageReference Include="Faemiyah.Ui" Version="0.3.2" />
   </ItemGroup>
 
   <ItemGroup>

@@ -4,7 +4,7 @@
 @inject UserStateController _userStateController
 
 @{
-    var adminRights = _userStateController.IsConnectedToGame && (_userStateController.PlayerName == _userStateController.GameState.AdminId);
+    var adminRights = _userStateController.IsAdmin;
 }
 
 <div class="resolver_div_componentcontainer">
@@ -113,148 +113,46 @@
 </div>
 
 @code {
-    private void NotifyPlayerOptionsChanged()
-    {
-        _userStateController.NotifyPlayerOptionsChanged();
-    }
+    private void OnAttackLogVisibilityChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.DamageReportsShowAttackLog, value, v => _userStateController.PlayerOptions.DamageReportsShowAttackLog = v);
 
-    private void NotifyGameOptionsChanged()
-    {
-        _userStateController.NotifyGameOptionsChanged();
-    }
+    private void OnCombinedDamageReportsVisibilityChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.DamageReportsCombine, value, v => _userStateController.PlayerOptions.DamageReportsCombine = v);
 
-    private void OnAttackLogVisibilityChanged(bool attackLogVisibility)
+    private void OnToolVisibilityChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.DashboardShowTools, value, v => _userStateController.PlayerOptions.DashboardShowTools = v);
+
+    private void OnDamageRequestVisibilityChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.DashboardShowDamageRequests, value, v => _userStateController.PlayerOptions.DashboardShowDamageRequests = v);
+
+    private void OnDamageReportVisibilityChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.DashboardShowDamageReports, value, v => _userStateController.PlayerOptions.DashboardShowDamageReports = v);
+
+    private void OnDamageReportsSummaryChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.DamageReportsShowSummary, value, v => _userStateController.PlayerOptions.DamageReportsShowSummary = v);
+
+    private void OnMovementDamageReportsVisibilityChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.DamageReportsShowMovement, value, v => _userStateController.PlayerOptions.DamageReportsShowMovement = v);
+
+    private void OnOtherPlayerDamageReportsVisibilityChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.DamageReportsShowOtherPlayers, value, v => _userStateController.PlayerOptions.DamageReportsShowOtherPlayers = v);
+
+    private void OnAttackLogEntryVisibilityChanged(AttackLogEntryType attackLogEntryType, bool value) => SetPlayerOption(_userStateController.PlayerOptions.AttackLogEntryVisibility[attackLogEntryType], value, v => _userStateController.PlayerOptions.AttackLogEntryVisibility[attackLogEntryType] = v);
+
+    private void OnHighlightFieldVisibilityChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.HighlightUnalteredFields, value, v => _userStateController.PlayerOptions.HighlightUnalteredFields = v);
+
+    private void OnRuleChanged(Rule rule, bool value) => SetGameOption(_userStateController.GameOptions.Rules[rule], value, v => _userStateController.GameOptions.Rules[rule] = v);
+
+    private void OnWeatherModifierChangedAll(int value) => SetGameOption(_userStateController.GameOptions.PenaltyAll, value, v => _userStateController.GameOptions.PenaltyAll = v);
+
+    private void OnWeatherModifierChangedBallistic(int value) => SetGameOption(_userStateController.GameOptions.PenaltyBallistic, value, v => _userStateController.GameOptions.PenaltyBallistic = v);
+
+    private void OnWeatherModifierChangedEnergy(int value) => SetGameOption(_userStateController.GameOptions.PenaltyEnergy, value, v => _userStateController.GameOptions.PenaltyEnergy = v);
+
+    private void OnWeatherModifierChangedMissile(int value) => SetGameOption(_userStateController.GameOptions.PenaltyMissile, value, v => _userStateController.GameOptions.PenaltyMissile = v);
+
+    private void SetPlayerOption<T>(T current, T value, Action<T> apply) => Set(current, value, apply, _userStateController.NotifyPlayerOptionsChanged);
+
+    private void SetGameOption<T>(T current, T value, Action<T> apply) => Set(current, value, apply, _userStateController.NotifyGameOptionsChanged);
+
+    private static void Set<T>(T current, T value, Action<T> apply, Action notify)
     {
-        if (_userStateController.PlayerOptions.DamageReportsShowAttackLog != attackLogVisibility)
+        if (!EqualityComparer<T>.Default.Equals(current, value))
         {
-            _userStateController.PlayerOptions.DamageReportsShowAttackLog = attackLogVisibility;
-            NotifyPlayerOptionsChanged();
-        }
-    }
-
-    private void OnCombinedDamageReportsVisibilityChanged(bool combinedDamageReportsVisibility)
-    {
-        if (_userStateController.PlayerOptions.DamageReportsCombine != combinedDamageReportsVisibility)
-        {
-            _userStateController.PlayerOptions.DamageReportsCombine = combinedDamageReportsVisibility;
-            NotifyPlayerOptionsChanged();
-        }
-    }
-
-    private void OnToolVisibilityChanged(bool toolVisibility)
-    {
-        if (_userStateController.PlayerOptions.DashboardShowTools != toolVisibility)
-        {
-            _userStateController.PlayerOptions.DashboardShowTools = toolVisibility;
-            NotifyPlayerOptionsChanged();
-        }
-    }
-
-    private void OnDamageRequestVisibilityChanged(bool damageRequestVisibility)
-    {
-        if (_userStateController.PlayerOptions.DashboardShowDamageRequests != damageRequestVisibility)
-        {
-            _userStateController.PlayerOptions.DashboardShowDamageRequests = damageRequestVisibility;
-            NotifyPlayerOptionsChanged();
-        }
-    }
-
-    private void OnDamageReportVisibilityChanged(bool damageReportVisibility)
-    {
-        if (_userStateController.PlayerOptions.DashboardShowDamageReports != damageReportVisibility)
-        {
-            _userStateController.PlayerOptions.DashboardShowDamageReports = damageReportVisibility;
-            NotifyPlayerOptionsChanged();
-        }
-    }
-
-    private void OnDamageReportsSummaryChanged(bool damageReportsShowSummary)
-    {
-        if (_userStateController.PlayerOptions.DamageReportsShowSummary != damageReportsShowSummary)
-        {
-            _userStateController.PlayerOptions.DamageReportsShowSummary = damageReportsShowSummary;
-            NotifyPlayerOptionsChanged();
-        }
-    }
-
-    private void OnMovementDamageReportsVisibilityChanged(bool damageReportVisibility)
-    {
-        if (_userStateController.PlayerOptions.DamageReportsShowMovement != damageReportVisibility)
-        {
-            _userStateController.PlayerOptions.DamageReportsShowMovement = damageReportVisibility;
-            NotifyPlayerOptionsChanged();
-        }
-    }
-
-    private void OnOtherPlayerDamageReportsVisibilityChanged(bool damageReportVisibility)
-    {
-        if (_userStateController.PlayerOptions.DamageReportsShowOtherPlayers != damageReportVisibility)
-        {
-            _userStateController.PlayerOptions.DamageReportsShowOtherPlayers = damageReportVisibility;
-            NotifyPlayerOptionsChanged();
-        }
-    }
-
-    private void OnAttackLogEntryVisibilityChanged(AttackLogEntryType attackLogEntryType, bool entryVisibility)
-    {
-        if (_userStateController.PlayerOptions.AttackLogEntryVisibility[attackLogEntryType] != entryVisibility)
-        {
-            _userStateController.PlayerOptions.AttackLogEntryVisibility[attackLogEntryType] = entryVisibility;
-            NotifyPlayerOptionsChanged();
-        }
-    }
-
-    private void OnHighlightFieldVisibilityChanged(bool highlightUnalteredFields)
-    {
-        if (_userStateController.PlayerOptions.HighlightUnalteredFields != highlightUnalteredFields)
-        {
-            _userStateController.PlayerOptions.HighlightUnalteredFields = highlightUnalteredFields;
-            NotifyPlayerOptionsChanged();
-        }
-    }
-
-    private void OnRuleChanged(Rule rule, bool ruleNewState)
-    {
-        if (_userStateController.GameOptions.Rules[rule] != ruleNewState)
-        {
-            _userStateController.GameOptions.Rules[rule] = ruleNewState;
-            NotifyGameOptionsChanged();
-        }
-    }
-
-    private void OnWeatherModifierChangedAll(int modifier)
-    {
-        if (_userStateController.GameOptions.PenaltyAll != modifier)
-        {
-            _userStateController.GameOptions.PenaltyAll = modifier;
-            NotifyGameOptionsChanged();
-        }
-    }
-
-    private void OnWeatherModifierChangedBallistic(int modifier)
-    {
-        if (_userStateController.GameOptions.PenaltyBallistic != modifier)
-        {
-            _userStateController.GameOptions.PenaltyBallistic = modifier;
-            NotifyGameOptionsChanged();
-        }
-    }
-
-    private void OnWeatherModifierChangedEnergy(int modifier)
-    {
-        if (_userStateController.GameOptions.PenaltyEnergy != modifier)
-        {
-            _userStateController.GameOptions.PenaltyEnergy = modifier;
-            NotifyGameOptionsChanged();
-        }
-    }
-
-    private void OnWeatherModifierChangedMissile(int modifier)
-    {
-        if (_userStateController.GameOptions.PenaltyMissile != modifier)
-        {
-            _userStateController.GameOptions.PenaltyMissile = modifier;
-            NotifyGameOptionsChanged();
+            apply(value);
+            notify();
         }
     }
 }

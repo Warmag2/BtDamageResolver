@@ -98,34 +98,6 @@ public interface IPlayerActor : IGrainWithStringKey
     Task<bool> ReceivePlayerState(PlayerState playerState);
 
     /// <summary>
-    /// Request a full list of damage reports from the game the player is currently connected to.
-    /// </summary>
-    /// <param name="authenticationToken">The authentication token.</param>
-    /// <returns><b>True</b> if the damage reports were successfully requested, <b>false</b> otherwise.</returns>
-    Task<bool> RequestDamageReports(Guid authenticationToken);
-
-    /// <summary>
-    /// Request the options for the game this player is in.
-    /// </summary>
-    /// <param name="authenticationToken">The authentication token.</param>
-    /// <returns><b>True</b> if the game options were successfully requested, <b>false</b> otherwise.</returns>
-    Task<bool> RequestGameOptions(Guid authenticationToken);
-
-    /// <summary>
-    /// Request a full game state from the game the player is currently connected to.
-    /// </summary>
-    /// <param name="authenticationToken">The authentication token.</param>
-    /// <returns><b>True</b> if the damage reports were successfully requested, <b>false</b> otherwise.</returns>
-    Task<bool> RequestGameState(Guid authenticationToken);
-
-    /// <summary>
-    /// Request the options for this player.
-    /// </summary>
-    /// <param name="authenticationToken">The authentication token.</param>
-    /// <returns><b>True</b> if the player options were successfully requested, <b>false</b> otherwise.</returns>
-    Task<bool> RequestPlayerOptions(Guid authenticationToken);
-
-    /// <summary>
     /// Process a damage instance.
     /// </summary>
     /// <param name="authenticationToken">The authentication token.</param>

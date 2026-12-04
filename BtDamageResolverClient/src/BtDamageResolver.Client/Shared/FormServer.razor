@@ -25,7 +25,7 @@
     {
         <div class="resolver_div_componentrow">
             <div class="resolver_div_componentcell">
-                <FormCredentials OnSubmit="@Connect">Player</FormCredentials>
+                <FormCredentials IsPlayerLogin="true" OnSubmit="@Connect">Player</FormCredentials>
             </div>
         </div>
     }
@@ -67,7 +67,7 @@
     <ContainerModal Title="Password required" OnPrimary="ModalCompleted" OnClose="ModalCancel">
         <label class="resolver_label_auth">
             Password:
-            <input class="resolver_input resolver_input_text" type="password" @bind="_joinDialogGamePassword" />
+            <input class="resolver_input resolver_input_text" type="password" autocomplete="off" @bind="_joinDialogGamePassword" />
         </label>
     </ContainerModal>
 }
@@ -84,7 +84,7 @@
         RefreshGameList();
     }
 
-    public void Connect(Credentials credentials)
+    private void Connect(Credentials credentials)
     {
         _resolverCommunicator.Connect(credentials);
     }
@@ -97,11 +97,6 @@
     private void JoinGame(Credentials credentials)
     {
         _resolverCommunicator.JoinGame(credentials);
-    }
-
-    public void LeaveGame()
-    {
-        _resolverCommunicator.LeaveGame();
     }
 
     private void RefreshGameList()

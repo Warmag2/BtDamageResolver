@@ -41,20 +41,7 @@
             </tr>
             <tr>
                 <td>Range</td>
-                <td>
-                    @if(AllValuesAreEqual(_weapon.Range))
-                    {
-                        @($"All: {_weapon.Range.First().Value}")
-                    }
-                    else
-                    {
-                        foreach (var rangeBracket in _weapon.Range)
-                        {
-                            @($"{rangeBracket.Key}: {rangeBracket.Value}")
-                            <br/>
-                        }
-                    }
-                </td>
+                <td>@BracketValues(_weapon.Range)</td>
             </tr>
             <tr>
                 <td>Range (Aerospace)</td>
@@ -66,54 +53,15 @@
             </tr>
             <tr>
                 <td>Damage</td>
-                <td>
-                    @if(AllValuesAreEqual(_weapon.Damage))
-                    {
-                        @($"All: {_weapon.Damage.First().Value}")
-                    }
-                    else
-                    {
-                        foreach (var bracket in _weapon.Damage)
-                        {
-                            @($"{bracket.Key}: {bracket.Value}")
-                            <br/>
-                        }
-                    }
-                </td>
+                <td>@BracketValues(_weapon.Damage)</td>
             </tr>
             <tr>
                 <td>Damage (Aerospace)</td>
-                <td>
-                    @if(AllValuesAreEqual(_weapon.DamageAerospace))
-                    {
-                        @($"All: {_weapon.DamageAerospace.First().Value}")
-                    }
-                    else
-                    {
-                        foreach (var bracket in _weapon.DamageAerospace)
-                        {
-                            @($"{bracket.Key}: {bracket.Value}")
-                            <br/>
-                        }
-                    }
-                </td>
+                <td>@BracketValues(_weapon.DamageAerospace)</td>
             </tr>
             <tr>
                 <td>Heat</td>
-                <td>
-                    @if (AllValuesAreEqual(_weapon.Heat))
-                    {
-                        @($"All: {_weapon.Heat.First().Value}")
-                    }
-                    else
-                    {
-                        foreach (var bracket in _weapon.Heat)
-                        {
-                            @($"{bracket.Key}: {bracket.Value}")
-                            <br />
-                        }
-                    }
-                </td>
+                <td>@BracketValues(_weapon.Heat)</td>
             </tr>
             <tr>
                 <td>UsesAmmo</td>
@@ -141,20 +89,7 @@
             </tr>
             <tr>
                 <td>Cluster Bonus</td>
-                <td>
-                    @if(AllValuesAreEqual(_weapon.ClusterBonus))
-                    {
-                        @($"All: {_weapon.ClusterBonus.First().Value}")
-                    }
-                    else
-                    {
-                        foreach (var rangeBracket in _weapon.ClusterBonus)
-                        {
-                            @($"{rangeBracket.Key}: {rangeBracket.Value}")
-                            <br/>
-                        }
-                    }
-                </td>
+                <td>@BracketValues(_weapon.ClusterBonus)</td>
             </tr>
             <tr>
                 <td>Cluster Table</td>
@@ -191,6 +126,22 @@
 
     [Parameter]
     public string WeaponName { get; set; }
+
+    private static RenderFragment BracketValues(Dictionary<RangeBracket, int> values) =>
+        @<text>
+            @if (AllValuesAreEqual(values))
+            {
+                @($"All: {values.First().Value}")
+            }
+            else
+            {
+                foreach (var bracket in values)
+                {
+                    @($"{bracket.Key}: {bracket.Value}")
+                    <br />
+                }
+            }
+        </text>;
 
     private static bool AllValuesAreEqual(Dictionary<RangeBracket, int> valueDict)
     {

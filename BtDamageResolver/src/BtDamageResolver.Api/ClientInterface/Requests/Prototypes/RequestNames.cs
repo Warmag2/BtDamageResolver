@@ -16,26 +16,6 @@ public static class RequestNames
     public const string Disconnect = nameof(Disconnect);
 
     /// <summary>
-    /// A request for getting all damage reports from the game.
-    /// </summary>
-    public const string GetDamageReports = nameof(GetDamageReports);
-
-    /// <summary>
-    /// A requet for getting the game options.
-    /// </summary>
-    public const string GetGameOptions = nameof(GetGameOptions);
-
-    /// <summary>
-    /// A request for getting the current game state.
-    /// </summary>
-    public const string GetGameState = nameof(GetGameState);
-
-    /// <summary>
-    /// A request for getting the player options.
-    /// </summary>
-    public const string GetPlayerOptions = nameof(GetPlayerOptions);
-
-    /// <summary>
     /// A request to force ready all players in the game.
     /// </summary>
     public const string ForceReady = nameof(ForceReady);

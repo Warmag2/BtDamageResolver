@@ -29,6 +29,11 @@ public class CommonData
     private static readonly int[] RangesLongCapital = [12, 24, 40];
     private static readonly int[] RangesExtremeCapital = [12, 24, 40, 50];
 
+    private static readonly ConcurrentDictionary<(int Begin, int Interval, int End), List<PickBracket>> SimplePickBracketCache = new();
+    private static readonly ConcurrentDictionary<UnitType, Dictionary<string, Cover>> CoverMapCache = new();
+    private static readonly ConcurrentDictionary<UnitType, Dictionary<string, Stance>> StanceMapCache = new();
+    private static readonly ConcurrentDictionary<string, SortedDictionary<string, string>> WeaponAmmoMapCache = new();
+
     private readonly IEntityRepository<GameEntry, string> _gameEntryRepository;
     private readonly IEntityRepository<Unit, string> _unitRepository;
     private readonly SortedDictionary<string, string> _mapWeaponNamesNormal;
@@ -697,14 +702,6 @@ public class CommonData
             Enum.GetValues(typeof(TEnumType)).Cast<TEnumType>().ToDictionary(e => e.ToString()) :
             validOptions.ToDictionary(e => e.ToString());
     }
-
-    private static readonly ConcurrentDictionary<(int Begin, int Interval, int End), List<PickBracket>> SimplePickBracketCache = new();
-
-    private static readonly ConcurrentDictionary<UnitType, Dictionary<string, Cover>> CoverMapCache = new();
-
-    private static readonly ConcurrentDictionary<UnitType, Dictionary<string, Stance>> StanceMapCache = new();
-
-    private static readonly ConcurrentDictionary<string, SortedDictionary<string, string>> WeaponAmmoMapCache = new();
 
     private static List<PickBracket> MakeSimplePickBrackets(int begin, int interval, int end)
     {

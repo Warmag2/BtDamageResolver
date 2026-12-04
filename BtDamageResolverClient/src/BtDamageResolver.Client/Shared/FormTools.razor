@@ -5,7 +5,7 @@
 @inject UserStateController _userStateController
 
 @{
-    bool adminRights = _userStateController.IsConnectedToGame && _userStateController.PlayerState.PlayerId == _userStateController.GameState.AdminId;
+    bool adminRights = _userStateController.IsAdmin;
 }
 
 <div class="resolver_div_componentlistcontainer">
@@ -26,14 +26,14 @@
 
 @if (_showModalKick)
 {
-    <ContainerModal Title="Kick Player" OnPrimary="Kick" OnClose="ModalClose">
+    <ContainerModal Title="Kick Player" OnPrimary="Kick" PrimaryDisabled="@(_playerName.Length == 0)" OnClose="ModalClose">
         <FormComboBox Options="@_userStateController.GetPlayerIds()" OnChanged="(string playerName) => OnPlayerNameChanged(playerName)"></FormComboBox>
     </ContainerModal>
 }
 
 @if (_showModalMoveUnit)
 {
-    <ContainerModal Title="Move Unit to Player" OnPrimary="MoveUnit" OnClose="ModalClose">
+    <ContainerModal Title="Move Unit to Player" OnPrimary="MoveUnit" PrimaryDisabled="@(_unitId == Guid.Empty || _playerName.Length == 0)" OnClose="ModalClose">
         <FormComboBox Options="@_userStateController.GetUnitIds()" OnChanged="(Guid unitId) => OnUnitIdChanged(unitId)"></FormComboBox>
         <FormComboBox Options="@_userStateController.GetPlayerIds()" OnChanged="(string playerName) => OnPlayerNameChanged(playerName)"></FormComboBox>
     </ContainerModal>
@@ -81,12 +81,20 @@
 
     private void ShowModalKick()
     {
+        ResetSelection();
         _showModalKick = true;
     }
 
     private void ShowModalMoveUnit()
     {
+        ResetSelection();
         _showModalMoveUnit = true;
+    }
+
+    private void ResetSelection()
+    {
+        _playerName = string.Empty;
+        _unitId = Guid.Empty;
     }
 
     public void Spectate()

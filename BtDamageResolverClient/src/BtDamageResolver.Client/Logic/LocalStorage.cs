@@ -3,52 +3,57 @@ using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Faemiyah.BtDamageResolver.Api.Entities;
 using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage;
+using Microsoft.Extensions.Logging;
+using Microsoft.JSInterop;
 
 namespace Faemiyah.BtDamageResolver.Client.Logic;
 
 /// <summary>
 /// Local storage controller.
 /// </summary>
+/// <remarks>
+/// Browser storage is best-effort: it may be blocked by the browser, or the circuit may be disconnected.
+/// Failures are logged and treated as nothing being stored, so they never take down the circuit.
+/// </remarks>
 public class LocalStorage
 {
     private const string LocalStorageStoreName = "BtDamageResolverClient";
     private const string LocalStorageVariableUserCredentials = "BtDamageResolverUserCredentials";
     private const string LocalStorageVariableClientId = "BtDamageResolverClientId";
+    private readonly ILogger<LocalStorage> _logger;
     private readonly ProtectedLocalStorage _protectedLocalStorage;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LocalStorage"/> class.
     /// </summary>
+    /// <param name="logger">The logging interface.</param>
     /// <param name="protectedLocalStorage">Protected local storage service.</param>
-    public LocalStorage(ProtectedLocalStorage protectedLocalStorage)
+    public LocalStorage(ILogger<LocalStorage> logger, ProtectedLocalStorage protectedLocalStorage)
     {
+        _logger = logger;
         _protectedLocalStorage = protectedLocalStorage;
     }
 
     /// <summary>
     /// Gets user credentials from local storage.
     /// </summary>
-    /// <returns>A tuple with the success status of the fetch, and the credentials, if found.</returns>
+    /// <returns>The stored credentials, or <c>null</c> if none are stored or they cannot be read.</returns>
     public async Task<Credentials> GetUserCredentials()
     {
-        ProtectedBrowserStorageResult<Credentials> credentialsResult;
+        var credentialsResult = await TryStorageOperation(() => _protectedLocalStorage.GetAsync<Credentials>(LocalStorageStoreName, LocalStorageVariableUserCredentials));
 
-        try
+        if (credentialsResult == null)
         {
-            credentialsResult = await _protectedLocalStorage.GetAsync<Credentials>(LocalStorageStoreName, LocalStorageVariableUserCredentials);
-        }
-        catch (CryptographicException)
-        {
-            // The stored value was protected with a data protection key that is no longer available
-            // (for example, after the key ring was cleared). Treat it as absent and discard the stale value.
+            // The stored value may be unreadable, e.g. protected with a data protection key that is no longer available.
+            // Discard it so it does not fail again on every page load.
             await RemoveUserCredentials();
 
             return null;
         }
 
-        if (credentialsResult.Success && !string.IsNullOrWhiteSpace(credentialsResult.Value.Name))
+        if (credentialsResult.Value.Success && !string.IsNullOrWhiteSpace(credentialsResult.Value.Value.Name))
         {
-            return credentialsResult.Value;
+            return credentialsResult.Value.Value;
         }
 
         return null;
@@ -71,7 +76,7 @@ public class LocalStorage
             AuthenticationToken = credentials.AuthenticationToken
         };
 
-        await _protectedLocalStorage.SetAsync(LocalStorageStoreName, LocalStorageVariableUserCredentials, persistedCredentials);
+        await TryStorageOperation(() => _protectedLocalStorage.SetAsync(LocalStorageStoreName, LocalStorageVariableUserCredentials, persistedCredentials));
     }
 
     /// <summary>
@@ -80,7 +85,7 @@ public class LocalStorage
     /// <returns>A task which finishes when the credentials are removed.</returns>
     public async Task RemoveUserCredentials()
     {
-        await _protectedLocalStorage.DeleteAsync(LocalStorageVariableUserCredentials);
+        await TryStorageOperation(() => _protectedLocalStorage.DeleteAsync(LocalStorageVariableUserCredentials));
     }
 
     /// <summary>
@@ -89,30 +94,54 @@ public class LocalStorage
     /// <remarks>
     /// The client id identifies this browser to the server so that each browser can hold its own session.
     /// It is deliberately kept separate from the user credentials so that it survives logging out.
+    /// If the storage cannot be used, the generated id lasts only for this session.
     /// </remarks>
     /// <returns>The persistent client id for this browser.</returns>
     public async Task<Guid> GetClientId()
     {
-        ProtectedBrowserStorageResult<Guid> clientIdResult = default;
+        var clientIdResult = await TryStorageOperation(() => _protectedLocalStorage.GetAsync<Guid>(LocalStorageStoreName, LocalStorageVariableClientId));
 
-        try
+        if (clientIdResult is { Success: true } && clientIdResult.Value.Value != Guid.Empty)
         {
-            clientIdResult = await _protectedLocalStorage.GetAsync<Guid>(LocalStorageStoreName, LocalStorageVariableClientId);
-        }
-        catch (CryptographicException)
-        {
-            // The stored value was protected with a data protection key that is no longer available
-            // (for example, after the key ring was cleared). Fall through to generate a fresh client id.
-        }
-
-        if (clientIdResult.Success && clientIdResult.Value != Guid.Empty)
-        {
-            return clientIdResult.Value;
+            return clientIdResult.Value.Value;
         }
 
         var clientId = Guid.NewGuid();
-        await _protectedLocalStorage.SetAsync(LocalStorageStoreName, LocalStorageVariableClientId, clientId);
+        await TryStorageOperation(() => _protectedLocalStorage.SetAsync(LocalStorageStoreName, LocalStorageVariableClientId, clientId));
 
         return clientId;
     }
+
+    private async Task<T?> TryStorageOperation<T>(Func<ValueTask<T>> operation)
+        where T : struct
+    {
+        try
+        {
+            return await operation();
+        }
+        catch (Exception ex) when (IsStorageFailure(ex))
+        {
+            _logger.LogWarning(ex, "Browser storage operation failed.");
+
+            return null;
+        }
+    }
+
+    private async Task TryStorageOperation(Func<ValueTask> operation)
+    {
+        try
+        {
+            await operation();
+        }
+        catch (Exception ex) when (IsStorageFailure(ex))
+        {
+            _logger.LogWarning(ex, "Browser storage operation failed.");
+        }
+    }
+
+    // CryptographicException: the value was protected with a data protection key that is no longer available.
+    // JSException: the browser blocks storage. JSDisconnectedException: the circuit is disconnected.
+    // OperationCanceledException: the JS call timed out.
+    private static bool IsStorageFailure(Exception ex) =>
+        ex is CryptographicException or JSException or JSDisconnectedException or OperationCanceledException;
 }

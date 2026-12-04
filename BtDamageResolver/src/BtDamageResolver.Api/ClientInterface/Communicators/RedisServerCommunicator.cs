@@ -58,18 +58,6 @@ public abstract class RedisServerCommunicator : RedisCommunicator, IServerCommun
     public abstract Task HandleDisconnectRequest(byte[] disconnectRequest, Guid correlationId);
 
     /// <inheritdoc />
-    public abstract Task HandleGetDamageReportsRequest(byte[] getDamageReportsRequest, Guid correlationId);
-
-    /// <inheritdoc />
-    public abstract Task HandleGetGameOptionsRequest(byte[] getGameOptionsRequest, Guid correlationId);
-
-    /// <inheritdoc />
-    public abstract Task HandleGetGameStateRequest(byte[] getGameStateRequest, Guid correlationId);
-
-    /// <inheritdoc />
-    public abstract Task HandleGetPlayerOptionsRequest(byte[] getPlayerOptionsRequest, Guid correlationId);
-
-    /// <inheritdoc />
     public abstract Task HandleForceReadyRequest(byte[] forceReadyRequest, Guid correlationId);
 
     /// <inheritdoc />
@@ -129,18 +117,6 @@ public abstract class RedisServerCommunicator : RedisCommunicator, IServerCommun
                 break;
             case RequestNames.Disconnect:
                 await HandleDisconnectRequest(envelope.Data, envelope.CorrelationId);
-                break;
-            case RequestNames.GetDamageReports:
-                await HandleGetDamageReportsRequest(envelope.Data, envelope.CorrelationId);
-                break;
-            case RequestNames.GetGameOptions:
-                await HandleGetGameOptionsRequest(envelope.Data, envelope.CorrelationId);
-                break;
-            case RequestNames.GetGameState:
-                await HandleGetGameStateRequest(envelope.Data, envelope.CorrelationId);
-                break;
-            case RequestNames.GetPlayerOptions:
-                await HandleGetPlayerOptionsRequest(envelope.Data, envelope.CorrelationId);
                 break;
             case RequestNames.ForceReady:
                 await HandleForceReadyRequest(envelope.Data, envelope.CorrelationId);

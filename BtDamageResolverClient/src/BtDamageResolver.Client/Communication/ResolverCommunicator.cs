@@ -91,13 +91,7 @@ public class ResolverCommunicator : IDisposable
     /// </summary>
     public void Disconnect()
     {
-        SendRequest(
-            RequestNames.Disconnect,
-            new DisconnectRequest
-            {
-                AuthenticationToken = _authenticationToken,
-                PlayerName = _playerName
-            });
+        SendRequest(RequestNames.Disconnect, new DisconnectRequest());
     }
 
     /// <summary>
@@ -105,69 +99,7 @@ public class ResolverCommunicator : IDisposable
     /// </summary>
     public void ForceReady()
     {
-        SendRequest(
-            RequestNames.ForceReady,
-            new ForceReadyRequest
-            {
-                AuthenticationToken = _authenticationToken,
-                PlayerName = _playerName
-            });
-    }
-
-    /// <summary>
-    /// Get all damage reports for the current game.
-    /// </summary>
-    public void GetDamageReports()
-    {
-        SendRequest(
-            RequestNames.GetDamageReports,
-            new GetDamageReportsRequest
-            {
-                AuthenticationToken = _authenticationToken,
-                PlayerName = _playerName
-            });
-    }
-
-    /// <summary>
-    /// Get game options for the current game.
-    /// </summary>
-    public void GetGameOptions()
-    {
-        SendRequest(
-            RequestNames.GetGameOptions,
-            new GetGameOptionsRequest
-            {
-                AuthenticationToken = _authenticationToken,
-                PlayerName = _playerName
-            });
-    }
-
-    /// <summary>
-    /// Get game state for the current game.
-    /// </summary>
-    public void GetGameState()
-    {
-        SendRequest(
-            RequestNames.GetGameState,
-            new GetGameStateRequest
-            {
-                AuthenticationToken = _authenticationToken,
-                PlayerName = _playerName
-            });
-    }
-
-    /// <summary>
-    /// Get player options for the current game.
-    /// </summary>
-    public void GetPlayerOptions()
-    {
-        SendRequest(
-            RequestNames.GetPlayerOptions,
-            new GetPlayerOptionsRequest
-            {
-                AuthenticationToken = _authenticationToken,
-                PlayerName = _playerName
-            });
+        SendRequest(RequestNames.ForceReady, new ForceReadyRequest());
     }
 
     /// <summary>
@@ -176,14 +108,7 @@ public class ResolverCommunicator : IDisposable
     /// <param name="credentials">Credentials for joining a game.</param>
     public void JoinGame(Credentials credentials)
     {
-        SendRequest(
-            RequestNames.JoinGame,
-            new JoinGameRequest
-            {
-                AuthenticationToken = _authenticationToken,
-                PlayerName = _playerName,
-                Credentials = credentials
-            });
+        SendRequest(RequestNames.JoinGame, new JoinGameRequest { Credentials = credentials });
     }
 
     /// <summary>
@@ -192,14 +117,7 @@ public class ResolverCommunicator : IDisposable
     /// <param name="playerId">The ID of the player to kick.</param>
     public void KickPlayer(string playerId)
     {
-        SendRequest(
-            RequestNames.KickPlayer,
-            new KickPlayerRequest
-            {
-                AuthenticationToken = _authenticationToken,
-                PlayerName = _playerName,
-                PlayerToKickName = playerId
-            });
+        SendRequest(RequestNames.KickPlayer, new KickPlayerRequest { PlayerToKickName = playerId });
     }
 
     /// <summary>
@@ -207,13 +125,7 @@ public class ResolverCommunicator : IDisposable
     /// </summary>
     public void LeaveGame()
     {
-        SendRequest(
-            RequestNames.LeaveGame,
-            new LeaveGameRequest
-            {
-                AuthenticationToken = _authenticationToken,
-                PlayerName = _playerName
-            });
+        SendRequest(RequestNames.LeaveGame, new LeaveGameRequest());
     }
 
     /// <summary>
@@ -223,15 +135,7 @@ public class ResolverCommunicator : IDisposable
     /// <param name="playerId">The player to move the unit to.</param>
     public void MoveUnit(Guid unitId, string playerId)
     {
-        SendRequest(
-            RequestNames.MoveUnit,
-            new MoveUnitRequest
-            {
-                AuthenticationToken = _authenticationToken,
-                PlayerName = _playerName,
-                ReceivingPlayer = playerId,
-                UnitId = unitId
-            });
+        SendRequest(RequestNames.MoveUnit, new MoveUnitRequest { ReceivingPlayer = playerId, UnitId = unitId });
     }
 
     /// <summary>
@@ -245,14 +149,7 @@ public class ResolverCommunicator : IDisposable
             return;
         }
 
-        SendRequest(
-            RequestNames.SendDamageInstanceRequest,
-            new SendDamageInstanceRequest
-            {
-                AuthenticationToken = _authenticationToken,
-                PlayerName = _playerName,
-                DamageInstance = damageInstance
-            });
+        SendRequest(RequestNames.SendDamageInstanceRequest, new SendDamageInstanceRequest { DamageInstance = damageInstance });
     }
 
     /// <summary>
@@ -266,14 +163,7 @@ public class ResolverCommunicator : IDisposable
             return;
         }
 
-        SendRequest(
-            RequestNames.SendGameOptions,
-            new SendGameOptionsRequest
-            {
-                AuthenticationToken = _authenticationToken,
-                PlayerName = _playerName,
-                GameOptions = gameOptions
-            });
+        SendRequest(RequestNames.SendGameOptions, new SendGameOptionsRequest { GameOptions = gameOptions });
     }
 
     /// <summary>
@@ -287,14 +177,7 @@ public class ResolverCommunicator : IDisposable
             return;
         }
 
-        SendRequest(
-            RequestNames.SendPlayerOptions,
-            new SendPlayerOptionsRequest
-            {
-                AuthenticationToken = _authenticationToken,
-                PlayerName = _playerName,
-                PlayerOptions = playerOptions
-            });
+        SendRequest(RequestNames.SendPlayerOptions, new SendPlayerOptionsRequest { PlayerOptions = playerOptions });
     }
 
     /// <summary>
@@ -308,14 +191,7 @@ public class ResolverCommunicator : IDisposable
             return;
         }
 
-        SendRequest(
-            RequestNames.SendPlayerState,
-            new SendPlayerStateRequest
-            {
-                AuthenticationToken = _authenticationToken,
-                PlayerName = _playerName,
-                PlayerState = playerState
-            });
+        SendRequest(RequestNames.SendPlayerState, new SendPlayerStateRequest { PlayerState = playerState });
     }
 
     /// <summary>
@@ -346,12 +222,15 @@ public class ResolverCommunicator : IDisposable
     }
 
     private void SendRequest<TRequest>(string requestType, TRequest request)
-        where TRequest : class
+        where TRequest : AuthenticatedRequest
     {
         if (!CheckAuthentication(requestType))
         {
             return;
         }
+
+        request.AuthenticationToken = _authenticationToken;
+        request.PlayerName = _playerName;
 
         try
         {

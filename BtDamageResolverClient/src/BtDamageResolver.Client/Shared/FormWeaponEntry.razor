@@ -1,11 +1,10 @@
-﻿@inherits BaseFaemiyahComponent
+﻿@inherits TargetNumberAwareComponent
 @using Faemiyah.BtDamageResolver.Api.Enums
 @using Faemiyah.BtDamageResolver.Api.Entities
 @using Faemiyah.BtDamageResolver.Api.Extensions
 @using Faemiyah.BtDamageResolver.Client.Logic
 @inject CommonData _commonData
 @inject UserStateController _userStateController
-@implements IDisposable
 
 @{
     var targetNumberUpdate = _userStateController.GetTargetNumberUpdateSingleWeapon(UnitEntry.Id, WeaponEntry.Id);
@@ -17,7 +16,7 @@
     <b>@(targetNumber)</b>
 </div>
 <div style="grid-column: 2">
-    <FormToggle @key=@($"{WeaponEntry.Id}_State") Checked="@(WeaponEntry.State == WeaponState.Active)" Disabled="@Disabled" ComparisonTimeStamp="@(_userStateController.PlayerOptions.HighlightUnalteredFields ? _userStateController.GameState.TurnTimeStamp : DateTime.MinValue)" OnChanged="@OnWeaponStateChanged">@(WeaponEntry.State == WeaponState.Active ? "Active" : "Inactive")</FormToggle>
+    <FormToggle @key=@($"{WeaponEntry.Id}_State") Checked="@(WeaponEntry.State == WeaponState.Active)" Disabled="@Disabled" ComparisonTimeStamp="@_userStateController.ComparisonTime" OnChanged="@OnWeaponStateChanged">@(WeaponEntry.State == WeaponState.Active ? "Active" : "Inactive")</FormToggle>
 </div>
 <div class="resolver_div_componentcell @(VisualStyleController.GetWeaponAmountHidden(UnitEntry.Type) && WeaponEntry.Amount == 1 ? "resolver_div_hidden" : string.Empty)" style="grid-column: 3">
     @if (UnitEntry.StaticDataHidden)
@@ -63,7 +62,6 @@
 
 @code
 {
-    private DateTime _targetNumberTimeStamp;
     private string _cachedTooltipContent;
     private DateTime? _cachedTooltipKey;
 
@@ -85,25 +83,14 @@
     [Parameter]
     public EventCallback OnUpdated { get; set; }
 
+    protected override Guid TargetNumberUnitId => UnitEntry.Id;
+
     protected override void OnInitialized()
     {
-        _targetNumberTimeStamp = _userStateController.GetTargetNumberUpdate(UnitEntry.Id)?.TimeStamp ?? DateTime.MinValue;
-        _userStateController.OnTargetNumbersUpdated += CheckRefresh;
+        base.OnInitialized();
         if (CorrectAmmoForWeapon())
         {
             MarkUpdated();
-        }
-    }
-
-    // Only re-render when the target number update for THIS unit actually changed,
-    // rather than on every global target number packet.
-    private void CheckRefresh()
-    {
-        var timeStamp = _userStateController.GetTargetNumberUpdate(UnitEntry.Id)?.TimeStamp ?? DateTime.MinValue;
-        if (timeStamp != _targetNumberTimeStamp)
-        {
-            _targetNumberTimeStamp = timeStamp;
-            InvokeStateChange();
         }
     }
 
@@ -198,10 +185,10 @@
     // on the same timestamp that gates re-render instead of rebuilding it on every render.
     private string GetCachedTooltipContent(AttackLog attackLog)
     {
-        if (_cachedTooltipKey != _targetNumberTimeStamp)
+        if (_cachedTooltipKey != TargetNumberTimeStamp)
         {
             _cachedTooltipContent = GetTargetNumberText(attackLog, false);
-            _cachedTooltipKey = _targetNumberTimeStamp;
+            _cachedTooltipKey = TargetNumberTimeStamp;
         }
 
         return _cachedTooltipContent;
@@ -213,14 +200,9 @@
         {
             return string.Concat(attackLog.Log
                 .Where(entry => showAllLines || entry.Number != 0)
-                .Select(entry => entry + "<br>"));
+                .Select(entry => System.Net.WebUtility.HtmlEncode(entry.ToString()) + "<br>"));
         }
 
         return "No target number calculation log available.";
-    }
-
-    public void Dispose()
-    {
-        _userStateController.OnTargetNumbersUpdated -= CheckRefresh;
     }
 }
