@@ -3,7 +3,7 @@
   <PropertyGroup>
     <IsPackable>true</IsPackable>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <Version>0.0.487</Version>
+    <Version>0.0.488</Version>
     <Description>API classes and interfaces for BtDamageResolver. Needed to connect to and interface with the server.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>

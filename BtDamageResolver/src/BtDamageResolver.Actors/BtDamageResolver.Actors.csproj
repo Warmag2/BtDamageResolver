@@ -5,7 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\BtDamageResolver.Actors.Abstractions\BtDamageResolver.Actors.    Abstractions.csproj" />
+    <ProjectReference Include="..\BtDamageResolver.Actors.Abstractions\BtDamageResolver.Actors.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>
