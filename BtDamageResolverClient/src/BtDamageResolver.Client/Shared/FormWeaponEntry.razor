@@ -63,11 +63,6 @@
 
 @code
 {
-    private string _weaponAmmo;
-    private int _weaponAmount;
-    private int _weaponModifier;
-    private WeaponState _weaponState;
-    private string _weaponName;
     private DateTime _targetNumberTimeStamp;
     private string _cachedTooltipContent;
     private DateTime? _cachedTooltipKey;
@@ -92,17 +87,11 @@
 
     protected override void OnInitialized()
     {
-        // Necessary to set this way, because otherwise disabling the controls may emit null or incorrect values upwards.
-        _weaponAmmo = WeaponEntry.Ammo;
-        _weaponAmount = WeaponEntry.Amount;
-        _weaponModifier = WeaponEntry.Modifier;
-        _weaponState = WeaponEntry.State;
-        _weaponName = WeaponEntry.WeaponName;
         _targetNumberTimeStamp = _userStateController.GetTargetNumberUpdate(UnitEntry.Id)?.TimeStamp ?? DateTime.MinValue;
         _userStateController.OnTargetNumbersUpdated += CheckRefresh;
-        if (CorrectAmmoForWeapon(_weaponName))
+        if (CorrectAmmoForWeapon())
         {
-            UpdateWeaponEntry();
+            MarkUpdated();
         }
     }
 
@@ -118,13 +107,17 @@
         }
     }
 
-    private bool CorrectAmmoForWeapon(string weaponName)
+    private bool CorrectAmmoForWeapon()
     {
-        var mapWeaponAmmo = _commonData.FormMapWeaponAmmo(weaponName);
-        if (_weaponAmmo == null || !mapWeaponAmmo.ContainsKey(_weaponAmmo))
+        var mapWeaponAmmo = _commonData.FormMapWeaponAmmo(WeaponEntry.WeaponName);
+        if (WeaponEntry.Ammo == null || !mapWeaponAmmo.ContainsKey(WeaponEntry.Ammo))
         {
-            _weaponAmmo = _commonData.GetWeaponDefaultAmmo(weaponName);
-            return true;
+            var defaultAmmo = _commonData.GetWeaponDefaultAmmo(WeaponEntry.WeaponName);
+            if (WeaponEntry.Ammo != defaultAmmo)
+            {
+                WeaponEntry.Ammo = defaultAmmo;
+                return true;
+            }
         }
 
         return false;
@@ -147,72 +140,58 @@
             OnUpdated.InvokeAsync();
     }
 
-    private void UpdateWeaponEntry()
+    // Each handler writes only its own field, so a control can never overwrite another field with a stale value.
+    private void MarkUpdated()
     {
-        var anythingChanged = false;
-
-        if (WeaponEntry.WeaponName != _weaponName)
-        {
-            WeaponEntry.WeaponName = _weaponName;
-            anythingChanged = true;
-        }
-        if (WeaponEntry.Ammo != _weaponAmmo)
-        {
-            WeaponEntry.Ammo = _weaponAmmo;
-            anythingChanged = true;
-        }
-        if (WeaponEntry.Amount != _weaponAmount)
-        {
-            WeaponEntry.Amount = _weaponAmount;
-            anythingChanged = true;
-        }
-        if (WeaponEntry.Modifier != _weaponModifier)
-        {
-            WeaponEntry.Modifier = _weaponModifier;
-            anythingChanged = true;
-        }
-        if (WeaponEntry.State != _weaponState)
-        {
-            WeaponEntry.State = _weaponState;
-            anythingChanged = true;
-        }
-
-        if (anythingChanged)
-        {
-            WeaponEntry.TimeStamp = DateTime.UtcNow;
-            OnUpdated.InvokeAsync();
-        }
+        WeaponEntry.TimeStamp = DateTime.UtcNow;
+        OnUpdated.InvokeAsync();
     }
 
     private void OnWeaponAmmoChanged(string ammo)
     {
-        _weaponAmmo = ammo;
-        UpdateWeaponEntry();
+        if (WeaponEntry.Ammo != ammo)
+        {
+            WeaponEntry.Ammo = ammo;
+            MarkUpdated();
+        }
     }
 
     private void OnWeaponAmountChanged(int amount)
     {
-        _weaponAmount = amount;
-        UpdateWeaponEntry();
+        if (WeaponEntry.Amount != amount)
+        {
+            WeaponEntry.Amount = amount;
+            MarkUpdated();
+        }
     }
 
     private void OnWeaponModifierChanged(int modifier)
     {
-        _weaponModifier = modifier;
-        UpdateWeaponEntry();
+        if (WeaponEntry.Modifier != modifier)
+        {
+            WeaponEntry.Modifier = modifier;
+            MarkUpdated();
+        }
     }
 
     private void OnWeaponNameChanged(string name)
     {
-        _weaponName = name;
-        CorrectAmmoForWeapon(name);
-        UpdateWeaponEntry();
+        if (WeaponEntry.WeaponName != name)
+        {
+            WeaponEntry.WeaponName = name;
+            CorrectAmmoForWeapon();
+            MarkUpdated();
+        }
     }
 
     private void OnWeaponStateChanged(bool state)
     {
-        _weaponState = state ? WeaponState.Active : WeaponState.Inactive;
-        UpdateWeaponEntry();
+        var weaponState = state ? WeaponState.Active : WeaponState.Inactive;
+        if (WeaponEntry.State != weaponState)
+        {
+            WeaponEntry.State = weaponState;
+            MarkUpdated();
+        }
     }
 
     // The tooltip string only changes when this unit's target-number data changes, so memoize it
