@@ -77,7 +77,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Brotli compressor, move away from LZMA.
 - Reduce amount of over/redraw - key components more carefully and trust user view when sending data.
 - ShouldRender guards for multiple items, and massive performance optimization.
-- Continuous integration via GitHub Actions: builds the server solution and runs the test suite on push/PR.
+- Removed the GitHub Actions workflow; builds and tests are run locally.
 - Obsolete and unused nuget removal pass. Also remove Newtonsoft vestige.
 - Reverted outdated Orleans messaging timeouts to current framework defaults, and removed the obsolete SignalR receive-buffer override (game state is no longer transported over SignalR).
 - Completely reworked docker image creation. Use Alpine images, use repository root as base, add dockerignore, add container for dataexporter for no-fuss exporting.
@@ -88,6 +88,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - MathExpression parse results are now cached when possible.
 - Removed Serilog in favour of the built-in Microsoft.Extensions.Logging.
 - Removed the LZMA compression provider and the in-repository CompressionLzma library. Brotli is the only supported provider and the default.
+- Replaced the grain communication service with a Redis-backed server communicator started with the silo lifecycle.
+- Redis moved out of the compose stack to an external server, like PostgreSQL. It now has its own password.
+- Shared Redis repository registration for the server, client and tools.
+- Forwarded headers are processed, so the client works behind a reverse proxy.
 
 ### Fixed
 
@@ -153,6 +157,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - _Note:_ They are now printed for the turn that last ran its weapons phase.
 - Logging no longer grows memory unbounded when the database is unavailable (retries are now bounded), and log writes are batched.
 - Fixed a per-circuit Redis subscription leak.
+- Damage reports were not persisted when a fire event reset the game.
+- Player state went stale when a unit was moved between players, duplicating units on rejoin.
+- AMS, ECM and Narc modifiers were not applied to ground missile cluster rolls.
+- Large aerospace units did not reliably spend ammunition.
+- Capital and dropship weapon bays accepted weapons with differing modifiers.
+- Copying and merging damage reports dropped fields.
+- Units stayed flagged invalid after their data was corrected.
+- BA Tag used the wrong attack type instead of target acquisition.
+- Weapon entry text was inserted into tooltip HTML without encoding.
 
 ### Wontfix / Needs discussion
 

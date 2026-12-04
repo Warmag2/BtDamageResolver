@@ -1,4 +1,5 @@
 #!/bin/sh
+set -e
 cd infra
 docker build --tag resolversdk -f ./sdk/Dockerfile ../
 docker build --tag resolver -f ../BtDamageResolver/src/BtDamageResolver.Server/Dockerfile ../

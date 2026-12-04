@@ -10,13 +10,13 @@ BtDamageResolver is a multiplayer web tool for resolving combat damage in the cl
 
 Players define their units, weapons and firing solutions, and the resolver computes attacks against shared targets -- rolling to hit, determining hit locations, applying damage and through-armor criticals and motive hits. The outcome of the weapons and melee phases are presented on per-unit paper dolls, from which users can apply the damage to their paper unit sheets, which are still required for play.
 
-The system is built as an Orleans silo (the `BtDamageResolver` server, which holds the game logic and state) plus a Blazor Server web client (`BtDamageResolverClient`), backed by an external PostgreSQL database for Orleans clustering/state storage and Redis for entity data and event bus. The whole stack runs from docker-compose as described below.
+The system is built as an Orleans silo (the `BtDamageResolver` server, which holds the game logic and state) plus a Blazor Server web client (`BtDamageResolverClient`), backed by an external PostgreSQL database for Orleans clustering/state storage and Redis for entity data and event bus. The whole stack runs from docker compose as described below.
 
 ## Building BtDamageResolver
 
 ### Building the SDK
 
-In the past, this was self-contained, but nowadays I have multiple services that run on the same stack. You need the dev container which hs all the necessary libraries and build tools.
+In the past, this was self-contained, but nowadays I have multiple services that run on the same stack. You need the dev container which has all the necessary libraries and build tools. Build its image tagged `faemiyahsdk` before running `refresh.sh`, as `infra/sdk/Dockerfile` builds on top of it.
 
 Get it at: https://github.com/Warmag2/Faemiyah.Library
 
@@ -80,10 +80,6 @@ If you downloaded the NuGet packages from GitHub manually, be sure that you rena
 
 As an easier option (in Windows), you can also run `build_producenugets.bat` to create the nugets yourself. After this, make sure that the `CustomNugets` directory in repository root is added to your `NuGet.config`.
 
-> Unhandled exception rendering component: Cannot assign requested address (localhost:8080)
-
-In some setups, Docker does not allow accessing localhost addresses. You can replace "localhost" with "host.docker.internal".
-
 ### Services installed
 
 The following services are now available and running in containers:
@@ -101,16 +97,16 @@ To edit the external ports or adjust any service settings, edit the `docker-comp
 To shut down the system, do the following:
 
 * Go to the `infra` folder in repository root
-* `docker-compose down`
+* `docker compose down`
 * (If dev container is in use) `docker compose -f docker-compose.dev.yml down`
 
 This should bring down everything. Any necessary volumes are persisted, should you want to bring up the system later.
 
-To start the system at any later time, follow the initial instructions in #[Running the application with docker](running-the-application-with-docker) or do the following:
+To start the system at any later time, follow the initial instructions in [Running the application with docker](#running-the-application-with-docker) or do the following:
 
 * Go to the `infra` folder in repository root
 * (If dev container is in use) `docker compose -f docker-compose.dev.yml up -d`
-* `docker-compose up -d`
+* `docker compose up -d`
 
 ### Getting rid of all BtDamageResolver data
 
