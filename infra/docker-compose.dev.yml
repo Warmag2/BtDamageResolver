@@ -11,12 +11,29 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - resolverpostgres-dev:/var/lib/postgresql/data
+      - resolverpostgres-dev:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d resolver"]
       interval: 5s
       timeout: 5s
       retries: 10
 
+  resolverredis-dev:
+    container_name: resolverredis-dev
+    image: redis:8-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?err}", "--databases", "1"]
+    environment:
+      REDISCLI_AUTH: "${REDIS_PASSWORD:?err}"
+    ports:
+      - "6379:6379"
+    volumes:
+      - resolverredis-dev:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   resolverpostgres-dev:
+  resolverredis-dev:

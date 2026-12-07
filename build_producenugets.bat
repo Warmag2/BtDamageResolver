@@ -1,7 +1,4 @@
 mkdir CustomNugets
-del BtDamageResolver\src\Api\bin\Release\Faemiyah.BtDamageResolver.Api.*.nupkg
-del CompressionLzma\src\CompressionLzma\bin\Release\SevenZip.Compression.LZMA.*.nupkg
+del BtDamageResolver\src\BtDamageResolver.Api\bin\Release\Faemiyah.BtDamageResolver.Api.*.nupkg
 dotnet build BtDamageResolver\BtDamageResolver.slnx -c Release
-dotnet build CompressionLzma\CompressionLzma.slnx -c Release
-copy BtDamageResolver\src\Api\bin\Release\*.nupkg CustomNugets
-copy CompressionLzma\src\CompressionLzma\bin\Release\*.nupkg CustomNugets
+copy BtDamageResolver\src\BtDamageResolver.Api\bin\Release\*.nupkg CustomNugets

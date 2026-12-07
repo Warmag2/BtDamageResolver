@@ -94,7 +94,7 @@
       "Short": 0
     },
     "HitModifier": 1,
-    "SpecialFeatures": [ { "Data": "$tonnage/4", "Type": "Melee" } ]
+    "SpecialFeatures": [ { "Data": "Ceil($tonnage/4)", "Type": "Melee" } ]
   },
   {
     "Name": "Melee Retractable Blade",
@@ -167,7 +167,6 @@
       "Extreme": 0
     },
     "RangeAerospace": "Short",
-    "RangeMinimum": -1,
     "Heat": {
       "Short": 0
     },
@@ -192,13 +191,12 @@
       "Extreme": 0
     },
     "RangeAerospace": "Short",
-    "RangeMinimum": -1,
     "Heat": {
       "Short": 0
     },
     "HitModifier": 3,
     "SpecialDamage": [
-      { "Data": "$tonnage/3", "Type": "Burst" }
+      { "Data": "Ceil($tonnage/3)", "Type": "Burst" }
     ],
     "SpecialFeatures": [ { "Data": "0", "Type": "Melee" } ]
   },
@@ -220,7 +218,6 @@
       "Extreme": 0
     },
     "RangeAerospace": "Short",
-    "RangeMinimum": -1,
     "Heat": {
       "Short": 0
     },

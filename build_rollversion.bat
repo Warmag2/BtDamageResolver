@@ -1,1 +1,1 @@
-BuildPipeline\BuildPipeline.exe BtDamageResolver\src\Api\Api.csproj
+BuildPipeline\BuildPipeline.exe BtDamageResolver\src\BtDamageResolver.Api\BtDamageResolver.Api.csproj

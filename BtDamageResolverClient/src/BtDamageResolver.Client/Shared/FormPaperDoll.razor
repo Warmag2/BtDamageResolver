@@ -1,0 +1,226 @@
+﻿@inherits BaseFaemiyahComponent
+@using System.Globalization
+@using Faemiyah.BtDamageResolver.Api.Entities
+@using Faemiyah.BtDamageResolver.Api.Enums
+@using Faemiyah.BtDamageResolver.Client.Logic
+@inject UserStateController _userStateController
+
+<div class="resolver_div_componentrow">
+
+    <div class="resolver_div_imagecontainer">
+        @switch (DamagePaperDoll.Type)
+        {
+            case PaperDollType.AerospaceFighter:
+                <FormPaperDollAerospaceFighter FormPaperDoll="@this" />
+                break;
+            case PaperDollType.AerospaceCapital:
+                <FormPaperDollAerospaceCapital FormPaperDoll="@this" />
+                break;
+            case PaperDollType.AerospaceDropshipAerodyne:
+                <FormPaperDollAerospaceDropshipAerodyne FormPaperDoll="@this" />
+                break;
+            case PaperDollType.AerospaceDropshipSpheroid:
+                <FormPaperDollAerospaceDropshipSpheroid FormPaperDoll="@this" />
+                break;
+            case PaperDollType.Building:
+                <FormPaperDollBuilding FormPaperDoll="@this" />
+                break;
+            case PaperDollType.Mech:
+                <FormPaperDollMech FormPaperDoll="@this" />
+                break;
+            case PaperDollType.MechQuad:
+                <FormPaperDollMechQuad FormPaperDoll="@this" />
+                break;
+            case PaperDollType.BattleArmor:
+                <FormPaperDollBattleArmor FormPaperDoll="@this" DamageReport="@DamageReport" />
+                break;
+            case PaperDollType.Trooper:
+                <FormPaperDollTrooper FormPaperDoll="@this" DamageReport="@DamageReport" />
+                break;
+            case PaperDollType.Vehicle:
+                <FormPaperDollVehicle FormPaperDoll="@this" />
+                break;
+            case PaperDollType.VehicleVtol:
+                <FormPaperDollVehicleVtol FormPaperDoll="@this" />
+                break;
+            default:
+                <div class="error">Unknown paper doll type: @DamagePaperDoll.Type</div>
+                break;
+        }
+    </div>
+
+    <div class="resolver_div_damagereport clickable" @onclick="@OnSummaryToggle">
+        <div class="resolver_div_damagereporttoggleheader">
+            <b>@(_showSummary ? "Damage Summary" : "Damage detail")</b>
+            &nbsp;
+            ⇅
+        </div>
+        @if (_showSummary)
+        {
+            @foreach (var location in DamagePaperDoll.Locations)
+            {
+                var damageInLocation = LocationsWithDamage[location].Where(odp => !odp.DamageEntry.IsCritical && !odp.DamageEntry.IsSpecial).Sum(odp => odp.DamageEntry.DamageAmount);
+                var criticalDamageEntries = LocationsWithDamage[location].Where(odp => odp.DamageEntry.IsCritical).Select(odp => odp.DamageEntry).ToList();
+                var specialDamageEntries = LocationsWithDamage[location].Where(odp => odp.DamageEntry.IsSpecial).Select(odp => odp.DamageEntry).ToList();
+                
+                <div class="damageentry">
+                    <b>@location</b>
+                    <br />
+                    @damageInLocation
+                
+                    @foreach (var criticalDamageEntry in criticalDamageEntries)
+                    {
+                        <br />
+                        @(criticalDamageEntry.ToString())
+                    }
+
+                    @foreach (var specialDamageEntry in specialDamageEntries)
+                    {
+                        <br />
+                        @(specialDamageEntry.ToString())
+                    }
+                </div>
+            }
+        }
+        else
+        {
+            foreach (var (damageOwnerId, damageEntry) in DamagePaperDoll.DamageCollection.SelectMany(kvp => kvp.Value.Select(entity => (kvp.Key, entity))).ToList())
+            {
+                <div class="damageentry">
+                    @if (IsCombinedDamageReport)
+                    {
+                        @DamageReport.FiringUnitNames[damageOwnerId]
+                        <text>&mdash;</text>
+                    }
+
+                    <b>@damageEntry.Location</b>
+                    &mdash;
+                    @($"{damageEntry}")
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public DamagePaperDoll DamagePaperDoll { get; set; }
+
+    [Parameter]
+    public DamageReport DamageReport { get; set; }
+
+    private DamagePaperDoll _lastRenderedPaperDoll;
+    private DamageReport _lastRenderedDamageReport;
+    private bool _lastRenderedShowSummary;
+    private DamagePaperDoll _processedPaperDoll;
+    private DamageReport _processedDamageReport;
+    private bool _isCombinedDamageReport;
+    private bool _showSummary;
+    private readonly Dictionary<Location, List<(Guid OwnerId, DamageEntry DamageEntry)>> _locationsWithDamage = new();
+    private readonly Dictionary<Location, int> _locationDamages = new();
+
+    public bool IsCombinedDamageReport => _isCombinedDamageReport;
+    public Dictionary<Location, List<(Guid OwnerId, DamageEntry DamageEntry)>> LocationsWithDamage => _locationsWithDamage;
+    public Dictionary<Location, int> LocationDamages => _locationDamages;
+
+    // This component (and its paper doll variant + per-region children) is a projection of
+    // DamagePaperDoll + DamageReport, plus the local summary/detail toggle. It lives on the DamageReports
+    // tab, which re-renders on every unrelated gamestate broadcast while it is open; skip those redundant
+    // renders — and the per-region damage colour/tooltip work they drive — unless one of the bound objects
+    // or the toggle actually changes. New damage reports arrive as new object instances, so reference
+    // equality is the correct and cheapest signal.
+    protected override bool ShouldRender()
+    {
+        return !ReferenceEquals(_lastRenderedPaperDoll, DamagePaperDoll)
+            || !ReferenceEquals(_lastRenderedDamageReport, DamageReport)
+            || _lastRenderedShowSummary != _showSummary;
+    }
+
+    protected override void OnInitialized()
+    {
+        _showSummary = _userStateController.PlayerOptions?.DamageReportsShowSummary ?? true;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_processedPaperDoll, DamagePaperDoll) && ReferenceEquals(_processedDamageReport, DamageReport))
+        {
+            return;
+        }
+
+        _processedPaperDoll = DamagePaperDoll;
+        _processedDamageReport = DamageReport;
+        _isCombinedDamageReport = DamageReport.FiringUnitIds.Count > 1;
+
+        _locationsWithDamage.Clear();
+        _locationDamages.Clear();
+
+        foreach (var location in DamagePaperDoll.Locations)
+        {
+            LocationsWithDamage.Add(location, DamagePaperDoll.DamageCollection.SelectMany(kvp => kvp.Value.Select(entity => (kvp.Key, entity))).Where(odp => odp.entity.Location == location).ToList());
+            LocationDamages.Add(location, LocationsWithDamage[location].Sum(odp => odp.DamageEntry.DamageAmount));
+        }
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        _lastRenderedPaperDoll = DamagePaperDoll;
+        _lastRenderedDamageReport = DamageReport;
+        _lastRenderedShowSummary = _showSummary;
+    }
+
+    public bool AnyDamage(Location location)
+    {
+        return LocationsWithDamage.ContainsKey(location);
+    }
+
+    public string GetDamageText(Location location)
+    {
+        if(LocationsWithDamage.ContainsKey(location))
+        {
+            if (IsCombinedDamageReport)
+            {
+                return $"<b>{location}</b><br>{string.Join("<br>", LocationsWithDamage[location].Select(dep => $"{System.Net.WebUtility.HtmlEncode(DamageReport.FiringUnitNames[dep.OwnerId])} — {dep.DamageEntry}"))}";
+            }
+            else
+            {
+                return $"<b>{location}</b><br>{string.Join("<br>", LocationsWithDamage[location].Select(dep => dep.DamageEntry.ToString()))}";
+            }
+        }
+
+        return $"<b>{location}</b><br>0";
+    }
+
+    public string GetDamageColor(Location location)
+    {
+        if (LocationsWithDamage.ContainsKey(location))
+        {
+            var damage = LocationsWithDamage[location].Sum(odp => odp.DamageEntry.DamageAmount);
+
+            if (damage > 0)
+            {
+                return TranslateDamageToColor(damage);
+            }
+        }
+
+        return "#E5E5E5";
+    }
+
+    private static string TranslateDamageToColor(int damage)
+    {
+        const decimal damageScalingMax = 100;
+
+        var scaledDamage = Math.Clamp(damage, 0m, damageScalingMax);
+
+        var red = decimal.ToInt32(Math.Clamp((2*damageScalingMax - scaledDamage * 2) / damageScalingMax, 0m, 1m)*255m).ToString("X2", NumberFormatInfo.InvariantInfo);
+        var white = decimal.ToInt32(Math.Clamp((damageScalingMax - scaledDamage * 2) / damageScalingMax, 0m, 1m)*255m).ToString("X2", NumberFormatInfo.InvariantInfo);
+
+        return $"#{red}{white}{white}";
+    }
+
+    private void OnSummaryToggle()
+    {
+        _showSummary = !_showSummary;
+        InvokeStateChange();
+    }
+}

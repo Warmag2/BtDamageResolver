@@ -1,0 +1,169 @@
+﻿using System;
+using System.Collections.Generic;
+using Faemiyah.BtDamageResolver.Actors.Logic.Entities;
+using Faemiyah.BtDamageResolver.Actors.Logic.ExpressionSolver;
+using Faemiyah.BtDamageResolver.Actors.Logic.Interfaces;
+using Faemiyah.BtDamageResolver.Api;
+using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories.Providers;
+using Faemiyah.BtDamageResolver.Api.Entities;
+using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
+using Faemiyah.BtDamageResolver.Api.Enums;
+using Faemiyah.BtDamageResolver.Api.Options;
+using Microsoft.Extensions.Logging;
+
+namespace Faemiyah.BtDamageResolver.Actors.Logic.Implementations.NonAbstract;
+
+/// <summary>
+/// Logic class for infantry units.
+/// </summary>
+public class LogicUnitInfantry : LogicUnitTrooper
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="LogicUnitInfantry"/> class.
+    /// </summary>
+    /// <param name="logger">The logging interface.</param>
+    /// <param name="gameOptions">The game options.</param>
+    /// <param name="mathExpression">The math expression parser.</param>
+    /// <param name="repositoryProvider">The repository provider.</param>
+    /// <param name="random">The random number generator.</param>
+    /// <param name="unit">The unit.</param>
+    public LogicUnitInfantry(ILogger<LogicUnitInfantry> logger, GameOptions gameOptions, IMathExpression mathExpression, RepositoryProvider repositoryProvider, IResolverRandom random, UnitEntry unit) : base(logger, gameOptions, mathExpression, repositoryProvider, random, unit)
+    {
+    }
+
+    /// <inheritdoc />
+    public override PaperDollType GetPaperDollType()
+    {
+        return PaperDollType.Trooper;
+    }
+
+    /// <inheritdoc />
+    public override int GetStanceModifier(Weapon weapon, int distance)
+    {
+        switch (Unit.Stance)
+        {
+            case Stance.DugIn:
+                return 2;
+            case Stance.Prone:
+            case Stance.Light:
+            case Stance.Hardened:
+            case Stance.Heavy:
+                return 1;
+            default:
+                return 0;
+        }
+    }
+
+    /// <inheritdoc />
+    public override int TransformDamageBasedOnUnitType(DamageReport damageReport, Guid damageOwnerId, CombatAction combatAction, int damage)
+    {
+        // Battle armor units have special rules when damaging infantry.
+        // Typically infantry damage does not care about the number of hits a weapon does, but battle armor unit attacks are resolved individually.
+        if (combatAction.UnitType == UnitType.BattleArmor)
+        {
+            if (combatAction.Weapon.HasSpecialDamage(SpecialDamageType.Burst, out var battleArmorBurstFeatureEntry))
+            {
+                damageReport.Log(new AttackLogEntry(AttackLogEntryType.Information, damageOwnerId, "Troopers with burst weapons attack infantry individually"));
+                var hits = ResolveClusterValue(damageReport, this, combatAction, combatAction.Troopers, 0);
+                damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, damageOwnerId, "Troopers hit count with AP weapons against infantry", hits));
+
+                var burstDamage = 0;
+                for (var ii = 0; ii < hits; ii++)
+                {
+                    var addDamage = MathExpression.Parse(battleArmorBurstFeatureEntry.Data);
+                    damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, damageOwnerId, "Bonus damage to infantry", addDamage));
+                    burstDamage += addDamage;
+                }
+
+                damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, damageOwnerId, "Total bonus damage to infantry", burstDamage));
+
+                return burstDamage;
+            }
+
+            return damage;
+        }
+
+        // Infantry units have special rules when damaging other infantry.
+        if (combatAction.UnitType == UnitType.Infantry)
+        {
+            if (combatAction.Weapon.HasSpecialDamage(SpecialDamageType.Burst, out var infantryBurstFeatureEntry))
+            {
+                var burstDamage = MathExpression.Parse(infantryBurstFeatureEntry.Data);
+                damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, damageOwnerId, "Burst weapon bonus damage to infantry", burstDamage));
+
+                return damage + burstDamage;
+            }
+
+            return damage;
+        }
+
+        if (combatAction.Weapon.HasSpecialDamage(SpecialDamageType.Burst, out var burstFeatureEntry))
+        {
+            damageReport.Log(new AttackLogEntry(AttackLogEntryType.Information, damageOwnerId, "Burst fire weapon overrides infantry damage."));
+            var burstDamage = MathExpression.Parse(burstFeatureEntry.Data);
+            damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, damageOwnerId, "Burst fire weapon damage to infantry", burstDamage));
+            return burstDamage;
+        }
+
+        if (combatAction.Weapon.Type == WeaponType.Missile)
+        {
+            var missileDamage = (int)Math.Ceiling(damage / 5m);
+            damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, damageOwnerId, "Transformed Missile damage to infantry", missileDamage));
+            return missileDamage;
+        }
+
+        if (combatAction.Weapon.HasFeature(WeaponFeature.Pulse, out _))
+        {
+            var pulseDamage = (int)Math.Ceiling(damage / 10m) + 2;
+            damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, damageOwnerId, "Transformed Pulse weapon damage to infantry", pulseDamage));
+            return pulseDamage;
+        }
+
+        if (combatAction.Weapon.HasFeature(WeaponFeature.Cluster, out _))
+        {
+            var clusterDamage = (int)Math.Ceiling(damage / 10m) + 1;
+            damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, damageOwnerId, "Transformed Cluster weapon damage to infantry", clusterDamage));
+            return clusterDamage;
+        }
+
+        var transformedDamage = (int)Math.Ceiling(damage / 10m);
+        damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, damageOwnerId, "Transformed regular weapon damage to infantry", transformedDamage));
+
+        return transformedDamage;
+    }
+
+    /// <inheritdoc />
+    protected override int GetRangeModifierPointBlank()
+    {
+        return -2;
+    }
+
+    /// <inheritdoc />
+    protected override List<DamagePacket> ResolveDamagePackets(DamageReport damageReport, Guid damageOwnerId, ILogicUnit target, CombatAction combatAction, int damage)
+    {
+        return Clusterize(2, damage, combatAction.Weapon.SpecialDamage);
+    }
+
+    /// <inheritdoc />
+    protected override int ResolveTotalOutgoingDamage(DamageReport damageReport, ILogicUnit target, CombatAction combatAction)
+    {
+        return RapidFireWrapper(damageReport, target, combatAction, () => ResolveTotalOutgoingDamageInternalInfantry(damageReport, target, combatAction));
+    }
+
+    private int ResolveTotalOutgoingDamageInternalInfantry(DamageReport damageReport, ILogicUnit target, CombatAction combatAction)
+    {
+        var clusterTable = RepositoryProvider.ClusterTableRepository.Get(combatAction.Weapon.ClusterTable);
+        var damage = clusterTable.GetDamage(Unit.Troopers);
+        damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, Unit.Id, $"Cluster table reference for {Unit.Troopers} troopers", damage));
+
+        if (combatAction.Weapon.HasFeature(WeaponFeature.Cluster, out _))
+        {
+            var clusterBonus = ResolveClusterBonus(damageReport, Unit.Id, target, combatAction);
+
+            damageReport.Log(new AttackLogEntry(AttackLogEntryType.Calculation, Unit.Id, "Total cluster modifier", clusterBonus));
+            return ResolveClusterValue(damageReport, target, combatAction, damage, clusterBonus);
+        }
+
+        throw new ArgumentOutOfRangeException(combatAction.Weapon.Name, "All infantry weapons should be cluster weapons.");
+    }
+}

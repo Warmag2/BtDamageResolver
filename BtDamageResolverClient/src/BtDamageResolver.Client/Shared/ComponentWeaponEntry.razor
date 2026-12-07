@@ -1,0 +1,44 @@
+﻿@inherits TargetNumberAwareComponent
+@using Faemiyah.BtDamageResolver.Api.Enums
+@using Faemiyah.BtDamageResolver.Api.Entities
+@using Faemiyah.BtDamageResolver.Api.Extensions
+@using Faemiyah.BtDamageResolver.Client.Logic
+@inject CommonData _commonData
+@inject UserStateController _userStateController
+
+@{
+    var targetNumberUpdate = _userStateController.GetTargetNumberUpdateSingleWeapon(Unit.Id, WeaponEntry.Id);
+    var targetNumber = targetNumberUpdate?.TargetNumber <= 12 ? $"{targetNumberUpdate.TargetNumber}" : "N/A";
+}
+
+<div class="resolver_div_componentrow resolver_div_weaponentry @(WeaponEntry.State == WeaponState.Active ? "active" : string.Empty)">
+    <div class="resolver_div_componentcell resolver_div_targetnumber">
+        <b>@targetNumber</b>
+    </div>
+    <div class="resolver_div_componentcell">
+        @($"{WeaponEntry.Amount}x")
+    </div>
+    <div class="resolver_div_componentcell">
+        @WeaponEntry.Modifier.ToStringExplicit()
+    </div>
+    <div class="resolver_div_componentcell">
+        <div class="resolver_div_unitinformation_data">@WeaponEntry.WeaponName</div>
+    </div>
+    @{
+        var ammoText = WeaponEntry?.Ammo == null ? "-" : WeaponEntry.Ammo;
+    }
+    <div class="resolver_div_componentcell">
+        <div class="resolver_div_unitinformation_data">@ammoText</div>
+    </div>
+</div>
+
+@code
+{
+    [Parameter]
+    public UnitEntry Unit { get; set; }
+
+    [Parameter]
+    public WeaponEntry WeaponEntry { get; set; }
+
+    protected override Guid TargetNumberUnitId => Unit.Id;
+}

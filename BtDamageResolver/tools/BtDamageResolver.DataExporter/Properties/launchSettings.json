@@ -1,0 +1,18 @@
+{
+  "profiles": {
+    "DataExporter (dry run)": {
+      "commandName": "Project",
+      "commandLineArgs": "export -d",
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development"
+      }
+    },
+    "DataExporter (overwrite repo data)": {
+      "commandName": "Project",
+      "commandLineArgs": "export -f ..\\..\\..\\..\\..\\data\\unit",
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}

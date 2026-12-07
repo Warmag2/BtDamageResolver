@@ -2,6 +2,9 @@
 ## Actual settings
 ##
 
+[*.{cs,razor}]
+charset = utf-8-bom
+
 [*.cs]
 # Organize usings
 csharp_using_directive_placement = outside_namespace
@@ -685,6 +688,9 @@ dotnet_diagnostic.IDE0130.severity = error
 # Namespaces should be per-file
 dotnet_diagnostic.IDE0161.severity = error
 
+# Don't care about main style program
+dotnet_diagnostic.IDE0211.severity = none
+
 # Prefer readonly
 dotnet_diagnostic.IDE0250.severity = suggestion
 
@@ -705,6 +711,12 @@ dotnet_diagnostic.IDE0290.severity = none
 
 # .ToList() is just fine
 dotnet_diagnostic.IDE0305.severity = none
+
+# Async method without awaits can be made synchronous (replaces CS1998, which was removed from the compiler in .NET 10)
+dotnet_diagnostic.IDE0390.severity = warning
+
+# Same as IDE0390, for overrides and interface implementations
+dotnet_diagnostic.IDE0391.severity = warning
 
 ##
 ## StyleCop.Analyzers

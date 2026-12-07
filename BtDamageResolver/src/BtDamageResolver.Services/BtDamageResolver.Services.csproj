@@ -1,0 +1,12 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Orleans.Runtime" Version="10.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BtDamageResolver.Actors.Abstractions\BtDamageResolver.Actors.Abstractions.csproj" />
+    <ProjectReference Include="..\BtDamageResolver.Api\BtDamageResolver.Api.csproj" />
+  </ItemGroup>
+
+</Project>

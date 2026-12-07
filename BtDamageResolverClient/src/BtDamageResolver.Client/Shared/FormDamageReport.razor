@@ -1,0 +1,203 @@
+﻿@inherits BaseFaemiyahComponent
+@using Faemiyah.BtDamageResolver.Api.Entities
+@using Faemiyah.BtDamageResolver.Api.Enums
+@using Faemiyah.BtDamageResolver.Client.Logic
+@inject UserStateController _userStateController
+
+@{
+    var attackingUnitOwnedByYou = _userStateController.PlayerState.UnitEntries.Exists(u => DamageReport.FiringUnitIds.Contains(u.Id));
+    var defendingUnitOwnedByYou = _userStateController.PlayerState.UnitEntries.Exists(u => u.Id == DamageReport.TargetUnitId);
+
+    string unitAttackString = null;
+    string unitDefenseString;
+
+    if (DamageReport.FiringUnitIds.Count <= 1)
+    {
+        if (DamageReport.FiringUnitIds.SingleOrDefault() == Guid.Empty)
+        {
+            unitAttackString = "N/A";
+        }
+        else
+        {
+            var firingUnitId = DamageReport.FiringUnitIds.Single();
+            var firingUnitName = DamageReport.FiringUnitNames.TryGetValue(firingUnitId, out var storedFiringUnitName) ? storedFiringUnitName : "Unknown unit";
+            var firingUnitPlayerId = _userStateController.UnitList.TryGetValue(firingUnitId, out var firingUnit) ? firingUnit.PlayerId : "Unknown player";
+            unitAttackString = attackingUnitOwnedByYou ?
+                firingUnitName :
+                $"{firingUnitName} ({firingUnitPlayerId})";
+        }
+    }
+    else 
+    {
+        unitAttackString = "Multiple attackers";
+    }
+
+    var targetUnitPlayerId = _userStateController.UnitList.TryGetValue(DamageReport.TargetUnitId, out var targetUnit) ? targetUnit.PlayerId : "Unknown player";
+    unitDefenseString = defendingUnitOwnedByYou ?
+        DamageReport.TargetUnitName :
+        $"{DamageReport.TargetUnitName} ({targetUnitPlayerId})";
+}
+
+<div class="resolver_div_componentcontainer resolver_div_damagereportcontainer @(defendingUnitOwnedByYou ? "incomingdamage" : "outgoingdamage")">
+    
+    <div class="resolver_div_componentrow resolver_div_damagereportheader">
+        <div class="resolver_div_componentcell">
+            <span class="resolver_span_damagereportheader">
+                <b>
+                    @unitAttackString
+                </b>
+                &rArr;
+                <b>
+                    @unitDefenseString
+                </b>
+            </span>
+        </div>
+        @if (AllowDelete)
+        {
+            <div class="resolver_div_componentcell">
+                <button class="resolver_button resolver_button_delete" @onclick="Delete">X</button>
+            </div>
+        }
+    </div>
+
+    <div class="resolver_div_componentrow">
+        <div class="resolver_div_componentcell resolver_div_phase">
+            <b>φ</b> @DamageReport.Phase
+        </div>
+        <div class="resolver_div_componentcell resolver_div_totaldamage">
+            Total damage: &nbsp; <b>@_totalDamageToTarget</b>
+        </div>
+    </div>
+
+    <FormPaperDoll DamagePaperDoll="@DamageReport.DamagePaperDoll" DamageReport="@DamageReport"></FormPaperDoll>
+        
+    @foreach (var firingUnitId in DamageReport.FiringUnitIds)
+    {
+        @if (DamageReport.ConsumablesAttackers.TryGetValue(firingUnitId, out var attackerConsumables) && attackerConsumables.Heat > 0)
+        {
+            @switch (_userStateController.GetUnitType(firingUnitId))
+            {
+                case UnitType.AerospaceFighter:
+                case UnitType.Mech:
+                case UnitType.MechTripod:
+                case UnitType.MechQuad:
+                    <div class="resolver_div_componentrow">
+                        <div class="resolver_div_heat">
+                            @if (DamageReport.FiringUnitIds.Count > 1)
+                            {
+                                <text>Attacker heat (@DamageReport.FiringUnitNames[firingUnitId]):</text>
+                            }
+                            else
+                            {
+                                <text>Attacker heat:</text>
+                            }
+                            &nbsp;<b>@attackerConsumables.Heat</b>
+                        </div>
+                    </div>
+                break;
+            }
+        }
+    }
+        
+    @foreach (var firingUnitId in DamageReport.FiringUnitIds)
+    {
+        @if (DamageReport.ConsumablesAttackers.TryGetValue(firingUnitId, out var attackerConsumables) && attackerConsumables.AmmoUsage.Any())
+        {
+            <div class="resolver_div_componentcolumn">
+                @foreach (var ammoExpenditureItem in attackerConsumables.AmmoUsage)
+                {
+                    <div class="resolver_div_ammo">
+                        @if (DamageReport.FiringUnitIds.Count > 1)
+                        {
+                            <text>Attacker (@DamageReport.FiringUnitNames[firingUnitId]) spent</text>
+                        }
+                        else
+                        {
+                            <text>Attacker spent</text>
+                        }
+                        &nbsp;<b>@ammoExpenditureItem.Key</b>:&nbsp;<b>@ammoExpenditureItem.Value</b>
+                    </div>
+                }
+            </div>
+        }
+    }
+        
+    @if (DamageReport.ConsumablesDefender.AmmoUsage.Any())
+    {
+        <div class="resolver_div_componentcolumn">
+            @foreach (var ammoExpenditureItem in DamageReport.ConsumablesDefender.AmmoUsage)
+            {
+                <div class="resolver_div_ammo">
+                    Defender <b>@ammoExpenditureItem.Key</b> ammo spent: <b>@ammoExpenditureItem.Value</b>
+                </div>
+            }
+        </div>
+    }
+
+    <ContainerAccordion Enabled="@_attackLogVisible" Title="Attack log">
+        <div class="resolver_div_options">
+            @foreach (var attackLogEntryType in _logLineVisibility)
+            {
+                <FormCheckbox @key="@attackLogEntryType.Key" Checked="@attackLogEntryType.Value" OnChanged="@(e => OnAttackLogEntryVisibilityChanged(attackLogEntryType.Key, e))">@attackLogEntryType.Key</FormCheckbox>
+            }
+        </div>
+
+        @foreach (var logLine in DamageReport.AttackLog.Log)
+        {
+            <div class="@($"resolver_div_attacklog_{logLine.Type.ToString().ToLowerInvariant()}")" style="@VisualStyleController.HideElement(!_logLineVisibility[logLine.Type])">
+                @if (DamageReport.FiringUnitIds.Count > 1)
+                {
+                    @logLine.ToString(true, DamageReport.FiringUnitNames)
+                }
+                else
+                {
+                    @logLine.ToString(false, DamageReport.FiringUnitNames)
+                }
+            </div>
+        }
+    </ContainerAccordion>
+</div>
+
+@code
+{
+    private Dictionary<AttackLogEntryType, bool> _logLineVisibility;
+    private bool _attackLogVisible;
+    private int _totalDamageToTarget;
+    private DamageReport _lastSummedDamageReport;
+
+    [Parameter]
+    public bool AllowDelete { get; set; } = true;
+
+    [Parameter]
+    public DamageReport DamageReport { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _attackLogVisible = _userStateController.PlayerOptions?.DamageReportsShowAttackLog ?? false;
+        _logLineVisibility = _userStateController.GetAttackLogEntryVisibilityCopy();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_lastSummedDamageReport, DamageReport))
+        {
+            _lastSummedDamageReport = DamageReport;
+            _totalDamageToTarget = DamageReport.DamagePaperDoll.DamageCollection.SelectMany(dc => dc.Value).Where(dc => !dc.IsCritical && !dc.IsSpecial).Sum(dc => dc.DamageAmount);
+        }
+    }
+
+    public void Delete()
+    {
+        _userStateController.DamageReportContainer.Remove(DamageReport);
+        _userStateController.NotifyDamageReportsChanged();
+    }
+
+    private void OnAttackLogEntryVisibilityChanged(AttackLogEntryType attackLogEntryType, bool entryVisibility)
+    {
+        if (_logLineVisibility[attackLogEntryType] != entryVisibility)
+        {
+            _logLineVisibility[attackLogEntryType] = entryVisibility;
+            InvokeStateChange();
+        }
+    }
+}

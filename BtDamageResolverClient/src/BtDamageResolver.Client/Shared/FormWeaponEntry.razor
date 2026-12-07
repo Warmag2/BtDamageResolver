@@ -1,0 +1,208 @@
+﻿@inherits TargetNumberAwareComponent
+@using Faemiyah.BtDamageResolver.Api.Enums
+@using Faemiyah.BtDamageResolver.Api.Entities
+@using Faemiyah.BtDamageResolver.Api.Extensions
+@using Faemiyah.BtDamageResolver.Client.Logic
+@inject CommonData _commonData
+@inject UserStateController _userStateController
+
+@{
+    var targetNumberUpdate = _userStateController.GetTargetNumberUpdateSingleWeapon(UnitEntry.Id, WeaponEntry.Id);
+    var tooltipContent = GetCachedTooltipContent(targetNumberUpdate?.CalculationLog);
+    var targetNumber = targetNumberUpdate?.TargetNumber <= 12 ? $"{targetNumberUpdate.TargetNumber}" : "N/A";
+}
+
+<div class="resolver_div_componentcell resolver_div_targetnumber" style="grid-column: 1" data-tooltip-id="resolver_tooltip_targetnumber" data-tooltip-content="@tooltipContent">
+    <b>@(targetNumber)</b>
+</div>
+<div style="grid-column: 2">
+    <FormToggle @key=@($"{WeaponEntry.Id}_State") Checked="@(WeaponEntry.State == WeaponState.Active)" Disabled="@Disabled" ComparisonTimeStamp="@_userStateController.ComparisonTime" OnChanged="@OnWeaponStateChanged">@(WeaponEntry.State == WeaponState.Active ? "Active" : "Inactive")</FormToggle>
+</div>
+<div class="resolver_div_componentcell @(VisualStyleController.GetWeaponAmountHidden(UnitEntry.Type) && WeaponEntry.Amount == 1 ? "resolver_div_hidden" : string.Empty)" style="grid-column: 3">
+    @if (UnitEntry.StaticDataHidden)
+    {
+        <b>@(WeaponEntry.Amount)x</b>
+    }
+    else
+    {
+        <FormNumberPickerDisplayOnly @key=@($"{WeaponEntry.Id}_Amount") BracketCreatorDelegate="@CommonData.FormPickBracketsWeaponAmount" StyleSelectorDelegate="@((_) => "resolver_status_transparent")" NumberToDisplay="@WeaponEntry.Amount" Disabled="@Disabled" OnChanged="@OnWeaponAmountChanged" />
+    }
+</div>
+<div class="resolver_div_componentcell @(VisualStyleController.GetWeaponModifierHidden(UnitEntry) && WeaponEntry.Modifier == 0 ? "resolver_div_hidden" : string.Empty)" style="grid-column: 4">
+    @if (UnitEntry.StaticDataHidden)
+    {
+        <b>@(WeaponEntry.Modifier.ToStringExplicit())</b>
+    }
+    else
+    {
+        <FormNumberPickerDisplayOnly @key=@($"{WeaponEntry.Id}_Modifier") BracketCreatorDelegate="@CommonData.FormPickBracketsModifier" StyleSelectorDelegate="@((_) => "resolver_status_transparent")" NumberToDisplay="@WeaponEntry.Modifier" DisplayNumberPrefix="true" Disabled="@Disabled" OnChanged="@OnWeaponModifierChanged" />
+    }
+</div>
+<div class="resolver_div_componentcell" style="grid-column: 5">
+    @if (UnitEntry.StaticDataHidden)
+    {
+        <b>@WeaponEntry.WeaponName</b>
+    }
+    else
+    {
+        <FormComboBox @key=@($"{WeaponEntry.Id}_WeaponName") Options="@_commonData.FormMapWeaponName(UnitEntry.Type)" SelectedOption="@WeaponEntry.WeaponName" Disabled="@Disabled" OnChanged="(string weaponName) => OnWeaponNameChanged(weaponName)"></FormComboBox>
+    }
+</div>
+<div class="resolver_div_componentcell" style="grid-column: 6">
+    @if (_commonData.WeaponHasAmmo(WeaponEntry.WeaponName))
+    {
+        <FormSelect @key=@($"{WeaponEntry.Id}_Ammo") Options="@_commonData.FormMapWeaponAmmo(WeaponEntry.WeaponName)" SelectedOption="@WeaponEntry.Ammo" Disabled="@Disabled" OnChanged="(string ammoName) => OnWeaponAmmoChanged(ammoName)"></FormSelect>
+    }
+</div>
+<div class="resolver_div_componentcell resolver_div_buttongroup" style="grid-column: 7">
+    <button class="resolver_button mobile" disabled="@Disabled" @onclick="MoveUp"><b>&uarr;</b></button>
+    <button class="resolver_button mobile" disabled="@Disabled" @onclick="MoveDown"><b>&darr;</b></button>
+    <button class="resolver_button resolver_button_delete" style="@VisualStyleController.HideElement(UnitEntry.StaticDataHidden)" disabled="@Disabled" @onclick="DeleteWeapon">X</button>
+</div>
+
+@code
+{
+    private string _cachedTooltipContent;
+    private DateTime? _cachedTooltipKey;
+
+    [Parameter]
+    public WeaponBay WeaponBay { get; set; }
+
+    [Parameter]
+    public WeaponEntry WeaponEntry { get; set; }
+
+    [Parameter]
+    public UnitEntry UnitEntry { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public EventCallback<WeaponEntry> OnDeleted { get; set; }
+
+    [Parameter]
+    public EventCallback OnUpdated { get; set; }
+
+    protected override Guid TargetNumberUnitId => UnitEntry.Id;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if (CorrectAmmoForWeapon())
+        {
+            MarkUpdated();
+        }
+    }
+
+    private bool CorrectAmmoForWeapon()
+    {
+        var mapWeaponAmmo = _commonData.FormMapWeaponAmmo(WeaponEntry.WeaponName);
+        if (WeaponEntry.Ammo == null || !mapWeaponAmmo.ContainsKey(WeaponEntry.Ammo))
+        {
+            var defaultAmmo = _commonData.GetWeaponDefaultAmmo(WeaponEntry.WeaponName);
+            if (WeaponEntry.Ammo != defaultAmmo)
+            {
+                WeaponEntry.Ammo = defaultAmmo;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void DeleteWeapon()
+    {
+        OnDeleted.InvokeAsync(WeaponEntry);
+    }
+
+    private void MoveUp()
+    {
+        if (WeaponBay.Weapons.MoveUp(WeaponEntry))
+            OnUpdated.InvokeAsync();
+    }
+
+    private void MoveDown()
+    {
+        if (WeaponBay.Weapons.MoveDown(WeaponEntry))
+            OnUpdated.InvokeAsync();
+    }
+
+    // Each handler writes only its own field, so a control can never overwrite another field with a stale value.
+    private void MarkUpdated()
+    {
+        WeaponEntry.TimeStamp = DateTime.UtcNow;
+        OnUpdated.InvokeAsync();
+    }
+
+    private void OnWeaponAmmoChanged(string ammo)
+    {
+        if (WeaponEntry.Ammo != ammo)
+        {
+            WeaponEntry.Ammo = ammo;
+            MarkUpdated();
+        }
+    }
+
+    private void OnWeaponAmountChanged(int amount)
+    {
+        if (WeaponEntry.Amount != amount)
+        {
+            WeaponEntry.Amount = amount;
+            MarkUpdated();
+        }
+    }
+
+    private void OnWeaponModifierChanged(int modifier)
+    {
+        if (WeaponEntry.Modifier != modifier)
+        {
+            WeaponEntry.Modifier = modifier;
+            MarkUpdated();
+        }
+    }
+
+    private void OnWeaponNameChanged(string name)
+    {
+        if (WeaponEntry.WeaponName != name)
+        {
+            WeaponEntry.WeaponName = name;
+            CorrectAmmoForWeapon();
+            MarkUpdated();
+        }
+    }
+
+    private void OnWeaponStateChanged(bool state)
+    {
+        var weaponState = state ? WeaponState.Active : WeaponState.Inactive;
+        if (WeaponEntry.State != weaponState)
+        {
+            WeaponEntry.State = weaponState;
+            MarkUpdated();
+        }
+    }
+
+    // The tooltip string only changes when this unit's target-number data changes, so memoize it
+    // on the same timestamp that gates re-render instead of rebuilding it on every render.
+    private string GetCachedTooltipContent(AttackLog attackLog)
+    {
+        if (_cachedTooltipKey != TargetNumberTimeStamp)
+        {
+            _cachedTooltipContent = GetTargetNumberText(attackLog, false);
+            _cachedTooltipKey = TargetNumberTimeStamp;
+        }
+
+        return _cachedTooltipContent;
+    }
+
+    private static string GetTargetNumberText(AttackLog attackLog, bool showAllLines)
+    {
+        if (attackLog != null && attackLog.Log.Any())
+        {
+            return string.Concat(attackLog.Log
+                .Where(entry => showAllLines || entry.Number != 0)
+                .Select(entry => System.Net.WebUtility.HtmlEncode(entry.ToString()) + "<br>"));
+        }
+
+        return "No target number calculation log available.";
+    }
+}

@@ -6,15 +6,15 @@ services:
     hostname: resolver
     image: resolver:latest
     environment:
-      DOTNET_ENVIRONMENT: Release
+      DOTNET_ENVIRONMENT: Production
       ConnectionStrings__Postgres: "User ID=${RESOLVER_USER:?err};Password=${RESOLVER_PASSWORD:?err};Host=host.docker.internal;Port=5432;Database=resolver;"
-      ConnectionStrings__Redis: "redis:6379,password=${RESOLVER_PASSWORD:?err}"
+      ConnectionStrings__Redis: "host.docker.internal:6379,password=${REDIS_PASSWORD:?err}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - resolvernet
-    depends_on:
-      redis:
-        condition: service_healthy
     restart: on-failure
+    stop_grace_period: 30s
     logging:
       driver: k8s-file
       options:
@@ -27,10 +27,12 @@ services:
     hostname: resolverclient
     image: resolverclient:latest
     environment:
-      ASPNETCORE_ENVIRONMENT: Release
-      ConnectionStrings__Redis: "redis:6379,password=${RESOLVER_PASSWORD:?err}"
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Redis: "host.docker.internal:6379,password=${REDIS_PASSWORD:?err}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
-      - 8787:8080
+      - 127.0.0.1:8787:8080
     volumes:
       - resolverclient-dpkeys:/app/dpkeys
     networks:
@@ -50,13 +52,12 @@ services:
     hostname: resolverdataimporter
     image: resolverdataimporter:latest
     environment:
-      DOTNET_ENVIRONMENT: Release
-      ConnectionStrings__Redis: "redis:6379,password=${RESOLVER_PASSWORD:?err}"
+      DOTNET_ENVIRONMENT: Production
+      ConnectionStrings__Redis: "host.docker.internal:6379,password=${REDIS_PASSWORD:?err}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - resolvernet
-    depends_on:
-      redis:
-        condition: service_healthy
     logging:
       driver: k8s-file
       options:
@@ -70,13 +71,12 @@ services:
     hostname: resolverdataexporter
     image: resolverdataexporter:latest
     environment:
-      DOTNET_ENVIRONMENT: Release
-      ConnectionStrings__Redis: "redis:6379,password=${RESOLVER_PASSWORD:?err}"
+      DOTNET_ENVIRONMENT: Production
+      ConnectionStrings__Redis: "host.docker.internal:6379,password=${REDIS_PASSWORD:?err}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - resolvernet
-    depends_on:
-      redis:
-        condition: service_healthy
     volumes:
       - ./tmp:/app/data
     logging:
@@ -85,34 +85,8 @@ services:
         path: /var/log/containers/resolverdataexporter.log
         max-size: 4mb
 
-  # Redis
-  redis:
-    container_name: redis
-    image: resolverredis:latest
-    environment:
-      REDIS_PASSWORD: "${RESOLVER_PASSWORD:?err}"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 30s
-      retries: 3
-      start_period: 10s
-      timeout: 10s
-    ports:
-      - 63790:6379
-    volumes:
-      - redis-data:/db
-    networks:
-      - resolvernet
-    restart: on-failure
-    logging:
-      driver: k8s-file
-      options:
-        path: /var/log/containers/resolverredis.log
-        max-size: 4mb
-
 networks:
   resolvernet:
 
 volumes:
-  redis-data:
   resolverclient-dpkeys:

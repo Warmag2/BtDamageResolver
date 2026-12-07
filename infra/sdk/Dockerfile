@@ -3,16 +3,12 @@ WORKDIR /app
 
 FROM base AS build
 WORKDIR /build
-COPY ["CompressionLzma/src/", "src/"]
-WORKDIR "/build/src/CompressionLzma"
-RUN dotnet build "CompressionLzma.csproj" -c Release
-RUN dotnet pack "CompressionLzma.csproj" -c Release -o /build/customnugets
-WORKDIR /build
+COPY ["Directory.Build.props", "."]
 COPY ["BtDamageResolver/src/", "src/"]
 COPY ["infra/sdk/", "."]
-WORKDIR "/build/src/Api"
-RUN dotnet build "Api.csproj" -c Release
-RUN dotnet pack "Api.csproj" -c Release -o /build/customnugets
+WORKDIR "/build/src/BtDamageResolver.Api"
+RUN dotnet build "BtDamageResolver.Api.csproj" -c Release
+RUN dotnet pack "BtDamageResolver.Api.csproj" -c Release -o /build/customnugets
 
 FROM base AS final
 WORKDIR /build

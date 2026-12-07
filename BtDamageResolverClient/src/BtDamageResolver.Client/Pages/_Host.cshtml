@@ -1,0 +1,50 @@
+﻿@page "/"
+@namespace Faemiyah.BtDamageResolver.Client.Pages
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@using System.Reflection
+@{
+    Layout = null;
+
+    // _framework/blazor.server.js cannot use asp-append-version (it is not a physical wwwroot
+    // file), so bust the browser cache with the client assembly's build time. This forces a
+    // refetch after every deploy, preventing a stale framework script from silently breaking
+    // the interactive circuit while initial render still appears to work.
+    var frameworkCacheBust = System.IO.File.GetLastWriteTimeUtc(Assembly.GetExecutingAssembly().Location).Ticks;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BtDamageResolverClient</title>
+    <meta property="og:site_name" content="BtDamageResolver" />
+    <meta property="og:title" content="BtDamageResolver" />
+    <meta property="og:description" content="A multiplayer combat resolver for the classic BattleTech boardgame." />
+    <meta property="og:image" content="@($"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{HttpContext.Request.PathBase}/logo_btdamageresolver.png")" />
+    <meta property="og:type" content="website" />
+
+    <base href="~/" />
+    <link rel="icon" type="image/png" href="favicon_faemiyah.png" />
+    <link href="css/Resolver.css" rel="stylesheet" asp-append-version="true" />
+    <script type="text/javascript" src="js/Resolver.js" asp-append-version="true"></script>
+</head>
+<body>
+    <app>
+        <component type="typeof(App)" render-mode="Server" />
+    </app>
+
+    <div id="blazor-error-ui">
+        <environment include="Staging,Production">
+            An error has occurred. This application may no longer respond until reloaded.
+        </environment>
+        <environment include="Development">
+            An unhandled exception has occurred. See browser dev tools for details.
+        </environment>
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>
+
+    <script src="_framework/blazor.server.js?v=@frameworkCacheBust"></script>
+</body>
+</html>

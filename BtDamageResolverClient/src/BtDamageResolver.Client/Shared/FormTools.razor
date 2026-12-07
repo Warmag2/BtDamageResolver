@@ -1,0 +1,105 @@
+﻿@using Faemiyah.BtDamageResolver.Client.Communication
+@using Faemiyah.BtDamageResolver.Client.Logic
+@inject CommonData _commonData
+@inject ResolverCommunicator _resolverCommunicator
+@inject UserStateController _userStateController
+
+@{
+    bool adminRights = _userStateController.IsAdmin;
+}
+
+<div class="resolver_div_componentlistcontainer">
+
+    <div class="resolver_div_componentcontainer">
+        <h3 class="resolver_header">
+            Tools
+        </h3>
+
+        <div class="resolver_div_componentrow">
+            <button class="resolver_button" disabled="@(!adminRights)" @onclick="ForceReady">Force Ready</button>
+            <button class="resolver_button" disabled="@(!adminRights)" @onclick="ShowModalKick">Kick Player</button>
+            <button class="resolver_button" @onclick="ShowModalMoveUnit">Move Unit</button>
+            <button class="resolver_button" @onclick="Spectate">@(_userStateController.PlayerState.IsSpectator ? "Stop spectating" : "Spectate")</button>
+        </div>
+    </div>
+</div>
+
+@if (_showModalKick)
+{
+    <ContainerModal Title="Kick Player" OnPrimary="Kick" PrimaryDisabled="@(_playerName.Length == 0)" OnClose="ModalClose">
+        <FormComboBox Options="@_userStateController.GetPlayerIds()" OnChanged="(string playerName) => OnPlayerNameChanged(playerName)"></FormComboBox>
+    </ContainerModal>
+}
+
+@if (_showModalMoveUnit)
+{
+    <ContainerModal Title="Move Unit to Player" OnPrimary="MoveUnit" PrimaryDisabled="@(_unitId == Guid.Empty || _playerName.Length == 0)" OnClose="ModalClose">
+        <FormComboBox Options="@_userStateController.GetUnitIds()" OnChanged="(Guid unitId) => OnUnitIdChanged(unitId)"></FormComboBox>
+        <FormComboBox Options="@_userStateController.GetPlayerIds()" OnChanged="(string playerName) => OnPlayerNameChanged(playerName)"></FormComboBox>
+    </ContainerModal>
+}
+
+@code
+{
+    private bool _showModalKick;
+    private bool _showModalMoveUnit;
+    private string _playerName = string.Empty;
+    private Guid _unitId = Guid.Empty;
+
+    private void OnPlayerNameChanged(string playerName)
+    {
+        _playerName = playerName;
+    }
+
+    private void OnUnitIdChanged(Guid unitId)
+    {
+        _unitId = unitId;
+    }
+
+    private void ForceReady()
+    {
+        _resolverCommunicator.ForceReady();
+    }
+
+    private void Kick()
+    {
+        ModalClose();
+        _resolverCommunicator.KickPlayer(_playerName);
+    }
+
+    private void MoveUnit()
+    {
+        ModalClose();
+        _resolverCommunicator.MoveUnit(_unitId, _playerName);
+    }
+
+    private void ModalClose()
+    {
+        _showModalKick = false;
+        _showModalMoveUnit = false;
+    }
+
+    private void ShowModalKick()
+    {
+        ResetSelection();
+        _showModalKick = true;
+    }
+
+    private void ShowModalMoveUnit()
+    {
+        ResetSelection();
+        _showModalMoveUnit = true;
+    }
+
+    private void ResetSelection()
+    {
+        _playerName = string.Empty;
+        _unitId = Guid.Empty;
+    }
+
+    public void Spectate()
+    {
+        _userStateController.PlayerState.IsSpectator = !_userStateController.PlayerState.IsSpectator;
+        _userStateController.NotifyPlayerDataUpdated();
+    }
+}

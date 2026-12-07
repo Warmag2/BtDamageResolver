@@ -1,0 +1,6 @@
+{
+  "ConnectionStrings": {
+    "Postgres": "User ID=USERNAME;Password=PASSWORD;Host=localhost;Port=5432;Database=resolver;",
+    "Redis": "localhost:6379,password=PASSWORD"
+  }
+}

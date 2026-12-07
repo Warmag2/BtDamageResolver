@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "DataImporter": {
+      "commandName": "Project",
+      "commandLineArgs": "import -f ..\\..\\..\\..\\..\\data",
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}

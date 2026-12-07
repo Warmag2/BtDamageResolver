@@ -1,0 +1,498 @@
+﻿@inherits BaseFaemiyahComponent
+@using Faemiyah.BtDamageResolver.Api.Entities
+@using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities
+@using Faemiyah.BtDamageResolver.Api.Enums
+@using Faemiyah.BtDamageResolver.Client.Communication
+@using Faemiyah.BtDamageResolver.Client.Logic
+@inject CommonData _commonData
+@inject ResolverCommunicator _resolverCommunicator
+@inject UserStateController _userStateController
+@implements IDisposable
+
+@if(_userStateController.IsConnectedToGame)
+{
+    var isReady = _userStateController.PlayerState.IsReady;
+    var comparisonTime = _userStateController.ComparisonTime;
+    var isInvalidUnit = _userStateController.InvalidUnitIds.Contains(UnitEntry.Id);
+
+    <div class="resolver_div_componentcontainer @(isInvalidUnit ? "error" : "alternatingcolors")">
+
+        <div class="resolver_div_componentrow">
+            <div class="resolver_div_componentcell resolver_div_buttongroup">
+                <FormToggle @key=@($"{UnitEntry.Id}_StaticDataHidden") Checked="@(!UnitEntry.StaticDataHidden)" Disabled="@isReady" OnChanged="@OnStaticDataHiddenChanged">Editable</FormToggle>
+                <button class="resolver_button" disabled="@isReady" @onclick="MoveUp"><b>&uarr;</b></button>
+                <button class="resolver_button" disabled="@isReady" @onclick="MoveDown"><b>&darr;</b></button>
+                <button class="resolver_button" disabled="@isReady" style="@VisualStyleController.HideElement(UnitEntry.StaticDataHidden)" @onclick="ShowModalLoad">Load</button>
+                <button class="resolver_button" disabled="@isReady" style="@VisualStyleController.HideElement(UnitEntry.StaticDataHidden)" @onclick="ShowModalSave">Save</button>
+                <button class="resolver_button resolver_button_delete" disabled="@isReady" style="@VisualStyleController.HideElement(UnitEntry.StaticDataHidden)" @onclick="ShowModalDelete">X</button>
+            </div>
+        </div>
+
+        <div class="resolver_div_componentrow">
+            <div class="resolver_div_componentcell resolver_div_unitname mobile">
+                @UnitEntry.Name
+            </div>
+        </div>
+
+        <div class="resolver_div_componentgroup resolver_div_unitname desktop">
+            @UnitEntry.Name
+        </div>
+
+        <div class="resolver_div_componentgroup" style="@VisualStyleController.HideElement(UnitEntry.StaticDataHidden)">
+            <div class="resolver_div_componentrow">
+                <div class="resolver_div_componentcell">Name</div>
+                    <div class="resolver_div_componentcell">
+                        <FormText @key=@($"{UnitEntry.Id}_Name") SelectedOption="@UnitEntry.Name" OnChanged="@OnNameChanged" InvalidOptionGenerator="@GenerateInvalidNameList" Disabled="@isReady"></FormText>
+                    </div>
+                </div>
+            <div class="resolver_div_componentrow">
+                <div class="resolver_div_componentcell">Type</div>
+                <div class="resolver_div_componentcell">
+                    <FormSelect @key=@($"{UnitEntry.Id}_Type") Options="@_commonData.DictionaryUnitType" SelectedOption="@UnitEntry.Type" Disabled="@isReady" OnChanged="(UnitType unitType) => OnUnitTypeChanged(unitType)"></FormSelect>
+                </div>
+            </div>
+            <div class="resolver_div_componentrow">
+                <div class="resolver_div_componentcell">Gunnery</div>
+                <div class="resolver_div_componentcell">
+                    <FormNumberPicker @key=@($"{UnitEntry.Id}_Gunnery") BracketCreatorDelegate="@CommonData.FormPickBracketsSkills" SelectedOption="@UnitEntry.Gunnery" Min="0" Max="8" Disabled="@isReady" OnChanged="@OnGunneryChanged"></FormNumberPicker>
+                </div>
+            </div>
+            <div class="resolver_div_componentrow">
+                <div class="resolver_div_componentcell">Piloting</div>
+                <div class="resolver_div_componentcell">
+                    <FormNumberPicker @key=@($"{UnitEntry.Id}_Piloting") BracketCreatorDelegate="@CommonData.FormPickBracketsSkills" SelectedOption="@UnitEntry.Piloting" Min="0" Max="8" Disabled="@isReady" OnChanged="@OnPilotingChanged"></FormNumberPicker>
+                </div>
+            </div>
+            <div class="resolver_div_componentrow" style="@(VisualStyleController.HideElement(VisualStyleController.GetTonnageHidden(UnitEntry.Type)))">
+                <div class="resolver_div_componentcell">Tonnage</div>
+                <div class="resolver_div_componentcell">
+                    <FormNumberPicker @key=@($"{UnitEntry.Id}_Tonnage") BracketCreatorDelegate="@CommonData.FormPickBracketsTonnage" SelectedOption="@UnitEntry.Tonnage" Min="0" Max="100" Disabled="@isReady" OnChanged="@OnTonnageChanged"></FormNumberPicker>
+                </div>
+            </div>
+            <div class="resolver_div_componentrow" style="@(VisualStyleController.HideElement(VisualStyleController.GetSpeedHidden(UnitEntry.Type)))">
+                <div class="resolver_div_componentcell">Speed</div>
+                <div class="resolver_div_componentcell">
+                    <FormNumberPicker @key=@($"{UnitEntry.Id}_Speed") BracketCreatorDelegate="@CommonData.FormPickBracketsSpeed" SelectedOption="@UnitEntry.Speed" Min="0" Max="12" Disabled="@isReady" OnChanged="@OnSpeedChanged"></FormNumberPicker>
+                </div>
+            </div>
+            <div class="resolver_div_componentrow" style="@(VisualStyleController.HideElement(VisualStyleController.GetJumpJetsHidden(UnitEntry.Type)))">
+                <div class="resolver_div_componentcell">Jump Jets</div>
+                <div class="resolver_div_componentcell">
+                    <FormNumberPicker @key=@($"{UnitEntry.Id}_JumpJets") BracketCreatorDelegate="@CommonData.FormPickBracketsJumpJets" SelectedOption="@UnitEntry.JumpJets" Min="0" Max="12" Disabled="@isReady" OnChanged="@OnJumpJetsChanged"></FormNumberPicker>
+                </div>
+            </div>
+            <div class="resolver_div_componentrow">
+                <div class="resolver_div_componentcell">Features <button class="resolver_button resolver_button_add" disabled="@isReady" @onclick="() => _formPickSetFeatures.ShowAddDialog()">+</button></div>
+                <div class="resolver_div_componentcell">
+                    <FormPickSet @key=@($"{UnitEntry.Id}_Features") @ref="_formPickSetFeatures" Options="@_commonData.DictionaryFeature" ShowAddButton="@false" ContainedItems="@UnitEntry.Features" Editable="@(!UnitEntry.StaticDataHidden)" Disabled="@isReady" OnChanged="(HashSet<UnitFeature> features) => OnFeaturesChanged(features)"></FormPickSet>
+                </div>
+            </div>
+        </div>
+        <div class="resolver_div_componentgroup">
+            <div class="resolver_div_componentrow">
+                <div class="resolver_div_componentcell"><b>Unit parameters</b></div>
+            </div>
+            <div class="resolver_div_componentrow" style="@(VisualStyleController.HideElement(VisualStyleController.GetTroopersHidden(UnitEntry.Type)))">
+                <div class="resolver_div_componentcell">Troopers</div>
+                <div class="resolver_div_componentcell">
+                    <FormNumberPicker @key=@($"{UnitEntry.Id}_Troopers") BracketCreatorDelegate="@CommonData.FormPickBracketsTroopers" SelectedOption="@UnitEntry.Troopers" Min="1" Max="30" Disabled="@isReady" ComparisonTimeStamp="@comparisonTime" OnChanged="@OnTroopersChanged"></FormNumberPicker>
+                </div>
+            </div>
+            <div class="resolver_div_componentrow" style="@(VisualStyleController.HideElement(VisualStyleController.GetSinksHidden(UnitEntry.Type)))">
+                <div class="resolver_div_componentcell">Dissipation</div>
+                <div class="resolver_div_componentcell">
+                    <FormNumberPicker @key=@($"{UnitEntry.Id}_Sinks") BracketCreatorDelegate="@CommonData.FormPickBracketsSinks" SelectedOption="@UnitEntry.Sinks" Min="1" Max="100" Disabled="@isReady" ComparisonTimeStamp="@comparisonTime" OnChanged="@OnSinksChanged"></FormNumberPicker>
+                </div>
+            </div>
+            <div class="resolver_div_componentrow">
+                <div class="resolver_div_componentcell">Movement</div>
+                <div class="resolver_div_componentcell">
+                    <FormRadio @key=@($"{UnitEntry.Id}_MovementClass") Options="@CommonData.FormMapMovementClass(UnitEntry)" SelectedOption="@UnitEntry.MovementClass" Disabled="@isReady" ComparisonTimeStamp="@comparisonTime" OnChanged="(MovementClass movementClass) => OnMovementClassChanged(movementClass)"></FormRadio>
+                </div>
+            </div>
+            <div class="resolver_div_componentrow" style="@(VisualStyleController.HideElement(VisualStyleController.GetEvasionHidden(UnitEntry.Type)))">
+                <div class="resolver_div_componentcell">Evasion</div>
+                <div class="resolver_div_componentcell">
+                    <FormToggle @key=@($"{UnitEntry.Id}_Evading") Checked="@UnitEntry.Evading" Disabled="@isReady" ComparisonTimeStamp="@comparisonTime" OnChanged="@OnEvasionChanged">Evading</FormToggle>
+                </div>
+            </div>
+            <div class="resolver_div_componentrow" style="@(VisualStyleController.HideElement(VisualStyleController.GetHexesMovedHidden(UnitEntry.Type)))">
+                <div class="resolver_div_componentcell">Hexes moved</div>
+                <div class="resolver_div_componentcell">
+                    <FormRadio @key=@($"{UnitEntry.Id}_MovementAmount") Options="@_commonData.FormMapMovementAmount(UnitEntry)" SelectedOption="@UnitEntry.Movement" Disabled="@isReady" ComparisonTimeStamp="@comparisonTime" OnChanged="(int movement) => OnMovementChanged(movement)"></FormRadio>
+                </div>
+            </div>
+            <div class="resolver_div_componentrow" style="@(VisualStyleController.HideElement(VisualStyleController.GetStanceHidden(UnitEntry.Type)))">
+                <div class="resolver_div_componentcell">Stance</div>
+                <div class="resolver_div_componentcell">
+                    <FormRadio @key=@($"{UnitEntry.Id}_Stance") Options="@CommonData.FormMapStance(UnitEntry.Type)" SelectedOption="@UnitEntry.Stance" Disabled="@isReady" ComparisonTimeStamp="@comparisonTime" OnChanged="(Stance stance) => OnStanceChanged(stance)"></FormRadio>
+                </div>
+            </div>
+            <div class="resolver_div_componentrow">
+                <div class="resolver_div_componentcell">Status effects</div>
+                <div class="resolver_div_componentcell">
+                    <FormToggle @key="@($"{UnitEntry.Id}_Narc")" Checked="@UnitEntry.Narced" Disabled="@isReady" ComparisonTimeStamp="@comparisonTime" OnChanged="@OnNarcedChanged">Narced</FormToggle>
+                    <FormToggle @key="@($"{UnitEntry.Id}_Tag")" Checked="@UnitEntry.Tagged" Disabled="@isReady" ComparisonTimeStamp="@comparisonTime" OnChanged="@OnTaggedChanged">Tagged</FormToggle>
+                </div>
+            </div>
+        </div>
+
+        @if (UnitEntry.WeaponBays.Any())
+        {
+            <div class="resolver_div_componentgroup">
+                <FormToggle @key=@($"{UnitEntry.Id}_MultiTarget") Checked="@UnitEntry.MultiTarget" Disabled="@isReady" ComparisonTimeStamp="@comparisonTime" OnChanged="@OnMultiTargetChanged">MultiTarget</FormToggle>
+
+                @if (UnitEntry.MultiTarget)
+                {
+                    @foreach (var weaponBay in UnitEntry.WeaponBays)
+                    {
+                        <FormFiringSolution @key=@weaponBay.Id UnitEntry="@UnitEntry" WeaponBay="@weaponBay" />
+                    }
+                }
+                else
+                {
+                    <FormFiringSolution @key=@UnitEntry.WeaponBays[0].Id UnitEntry="@UnitEntry" WeaponBay="@UnitEntry.WeaponBays[0]" />
+                }
+            </div>
+        }
+
+        <div class="resolver_div_componentgroup">
+            <div class="resolver_div_componentrow" style="@(VisualStyleController.HideElement(VisualStyleController.GetUnitStateHidden(UnitEntry.Type)))">
+                <div class="resolver_div_componentcell" style="@(VisualStyleController.HideElement(VisualStyleController.GetSinksHidden(UnitEntry.Type)))">
+                    Heat
+                    &mdash;
+                    &nbsp;
+                    <FormNumberPickerDisplayOnly @key="@UnitEntry.Consumables.Heat" BracketCreatorDelegate="@CommonData.FormPickBracketsSinks" StyleSelectorDelegate="@VisualStyleController.GetStyleForHeat" NumberToDisplay="@UnitEntry.Consumables.Heat" Disabled="@isReady" OnChanged="@OnHeatChanged"></FormNumberPickerDisplayOnly>
+                </div>
+                <div class="resolver_div_componentcell" style="@(VisualStyleController.HideElement(VisualStyleController.GetPenaltyHidden(UnitEntry.Type)))">
+                    Penalty
+                    &mdash;
+                    &nbsp;
+                    <FormNumberPickerDisplayOnly @key="@UnitEntry.Consumables.Penalty" BracketCreatorDelegate="@CommonData.FormPickBracketsPenalty" StyleSelectorDelegate="@VisualStyleController.GetStyleForPenalty" NumberToDisplay="@UnitEntry.Consumables.Penalty" Disabled="@isReady" OnChanged="@OnPenaltyChanged"></FormNumberPickerDisplayOnly>
+                </div>
+            </div>
+            <div class="resolver_div_componentcolumn" style="@(VisualStyleController.HideElement(UnitEntry.GetHeatSpeedPenalty() == 0 || !UnitEntry.IsHeatTracking()))">
+                @switch (UnitEntry.Type)
+                {
+                    case UnitType.AerospaceFighter:
+                        <div class="resolver_div_heat" style="@(VisualStyleController.HideElement(UnitEntry.GetHeatAttackPenalty() == 0))">Attack penalty: &nbsp; <b>@($"{UnitEntry.GetHeatAttackPenalty()}")</b></div>
+                        <div class="resolver_div_heat" style="@(VisualStyleController.HideElement(UnitEntry.GetHeatRandomMovementDifficulty() == 0))">Avoid random movement: &nbsp; <b>@($"{UnitEntry.GetHeatRandomMovementDifficulty()}")</b>+</div>
+                        <div class="resolver_div_heat" style="@(VisualStyleController.HideElement(UnitEntry.GetHeatShutdownDifficulty() == 0))">Avoid shutdown: &nbsp; <b>@($"{UnitEntry.GetHeatShutdownDifficulty()}")</b>+</div>
+                        <div class="resolver_div_heat" style="@(VisualStyleController.HideElement(UnitEntry.GetHeatAmmoExplosionDifficulty() == 0))">Avoid ammo explosion: &nbsp; <b>@($"{UnitEntry.GetHeatAmmoExplosionDifficulty()}")</b>+</div>
+                        <div class="resolver_div_heat" style="@(VisualStyleController.HideElement(UnitEntry.GetHeatPilotDamageDifficulty() == 0))">Avoid pilot damage: &nbsp; <b>@($"{UnitEntry.GetHeatPilotDamageDifficulty()}")</b>+</div>
+                        break;
+                    case UnitType.Mech:
+                    case UnitType.MechQuad:
+                    case UnitType.MechTripod:
+                        <div class="resolver_div_heat" style="@(VisualStyleController.HideElement(UnitEntry.GetHeatAttackPenalty() == 0))">Attack penalty: &nbsp; <b>@($"{UnitEntry.GetHeatAttackPenalty()}")</b></div>
+                        <div class="resolver_div_heat" style="@(VisualStyleController.HideElement(UnitEntry.GetHeatSpeedPenalty() == 0))">Movement penalty: &nbsp; <b>@($"{UnitEntry.GetHeatSpeedPenalty()}")</b></div>
+                        <div class="resolver_div_heat" style="@(VisualStyleController.HideElement(UnitEntry.GetHeatShutdownDifficulty() == 0))">Avoid shutdown: &nbsp; <b>@($"{UnitEntry.GetHeatShutdownDifficulty()}")</b>+</div>
+                        <div class="resolver_div_heat" style="@(VisualStyleController.HideElement(UnitEntry.GetHeatAmmoExplosionDifficulty() == 0))">Avoid ammo explosion: &nbsp; <b>@($"{UnitEntry.GetHeatAmmoExplosionDifficulty()}")</b>+</div>
+                        break;
+                    default:
+                        @:This unit type does not track heat.
+                        break;
+                }
+            </div>
+            <div class="resolver_div_componentrow" style="@(VisualStyleController.HideElement(VisualStyleController.GetUnitAmmoHidden(UnitEntry.Type) || UnitEntry.Consumables.AmmoUsage.Count == 0))">
+                <div class="resolver_div_componentcell"><b>Ammo spent</b></div>
+            </div>
+            @foreach (var ammoUsage in UnitEntry.Consumables.AmmoUsage)
+            {
+                <div class="resolver_div_componentrow">
+                    <div class="resolver_div_componentcell resolver_div_ammo">
+                        @ammoUsage.Key
+                        &mdash;
+                        &nbsp;
+                        <FormNumberPickerDisplayOnly @key=@($"{UnitEntry.Id}_AmmoUsage_{ammoUsage.Key}_{ammoUsage.Value}") BracketCreatorDelegate="@CommonData.FormPickBracketsAmmo" StyleSelectorDelegate="@VisualStyleController.GetStyleForAmmo" NumberToDisplay="@ammoUsage.Value" Disabled="@isReady" Hint="@ammoUsage.Key" OnChangedWithHint="@OnAmmoChanged"></FormNumberPickerDisplayOnly>
+                        &nbsp;
+                        <button class="resolver_button resolver_button_delete" disabled="@isReady" @onclick="() => DeleteAmmoUsage(ammoUsage.Key)">X</button>
+                    </div>
+                </div>
+            }
+            <ContainerReorderableList Items="@UnitEntry.WeaponBays" ItemKey="@(b => b.Id)" OnChanged="@SendUpdate" ShowDragHandle="true">
+                <ItemTemplate Context="weaponBay">
+                    <FormWeaponBay @key="@weaponBay.Id" WeaponBay="@weaponBay" UnitEntry="@UnitEntry" Disabled="@isReady" OnUpdated="@SendUpdate" OnDeleted="@OnWeaponBayDeleted" />
+                </ItemTemplate>
+            </ContainerReorderableList>
+            <div style="@VisualStyleController.HideElement(UnitEntry.StaticDataHidden)">
+                <button class="resolver_button resolver_button_add" disabled="@isReady" @onclick="AddWeaponBay">+Bay/Group</button>
+            </div>
+            <ComponentHeatAmmoEstimate UnitEntry="@UnitEntry" />
+        </div>
+    </div>
+}
+
+@if (_showModalDelete)
+{
+    <ContainerModal Title="Delete Unit" PrimaryText="Delete" OnPrimary="@(() => OnDeleted.InvokeAsync(UnitEntry))" OnClose="ModalClose">
+        Really delete @UnitEntry.Name?
+    </ContainerModal>
+}
+
+@if (_showModalSave)
+{
+    <ContainerModal Title="Save Unit" OnPrimary="ModalSave" OnClose="ModalClose">
+        Save unit @UnitEntry.Name to database?
+    </ContainerModal>
+}
+
+@if (_showModalLoad)
+{
+    <ContainerModal Title="Load Unit" OnPrimary="ModalLoad" OnClose="ModalClose">
+        <FormComboBox Options="@_savedUnitNames" OnChanged="(string unitName) => OnLoadedUnitNameChanged(unitName)"></FormComboBox>
+    </ContainerModal>
+}
+
+@code {
+    private FormPickSet<UnitFeature> _formPickSetFeatures;
+
+    [Parameter]
+    public UnitEntry UnitEntry { get; set; }
+
+    [Parameter]
+    public EventCallback<UnitEntry> OnDeleted { get; set; }
+
+    [Parameter]
+    public EventCallback<UnitEntry> OnLoad { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _userStateController.OnInvalidUnitListUpdated += InvokeStateChange;
+    }
+
+    public void AddWeaponBay()
+    {
+        var weaponToAdd = UnitEntry.WeaponBays.LastOrDefault();
+
+        if (weaponToAdd != null)
+        {
+            UnitEntry.WeaponBays.Add(weaponToAdd.Copy());
+        }
+        else
+        {
+            UnitEntry.WeaponBays.Add(CommonData.GetDefaultWeaponBay(UnitEntry.Type));
+        }
+
+        SendUpdate();
+    }
+
+    public void DeleteAmmoUsage(string ammoName)
+    {
+        if (UnitEntry.Consumables.AmmoUsage.ContainsKey(ammoName))
+        {
+            UnitEntry.Consumables.AmmoUsage.Remove(ammoName);
+            SendUpdate();
+        }
+    }
+
+    private void SendUpdate()
+    {
+        UnitEntry.TimeStamp = DateTime.UtcNow;
+        _userStateController.NotifyPlayerDataUpdated();
+    }
+
+    private List<string> GenerateInvalidNameList()
+    {
+        return _userStateController.PlayerState.UnitEntries.Where(u => u.Id != UnitEntry.Id).Select(u => u.Name).ToList();
+    }
+
+    #region Property changing delegates
+
+    private void OnAmmoChanged((string AmmoName, int Amount) ammoTuple)
+    {
+        if (UnitEntry.Consumables.AmmoUsage.ContainsKey(ammoTuple.AmmoName))
+        {
+            UnitEntry.Consumables.AmmoUsage[ammoTuple.AmmoName] = ammoTuple.Amount;
+            SendUpdate();
+        }
+    }
+
+    private void OnFeaturesChanged(HashSet<UnitFeature> features)
+    {
+        UnitEntry.Features = features;
+        SendUpdate();
+    }
+
+    private void OnGunneryChanged(int gunnery) => Set(UnitEntry.Gunnery, gunnery, v => UnitEntry.Gunnery = v);
+
+    private void OnHeatChanged(int heat) => Set(UnitEntry.Consumables.Heat, heat, v => UnitEntry.Consumables.Heat = v);
+
+    private void OnJumpJetsChanged(int jumpJets) => Set(UnitEntry.JumpJets, jumpJets, v => UnitEntry.JumpJets = v);
+
+    private void OnNameChanged(string name) => Set(UnitEntry.Name, name, v => UnitEntry.Name = v);
+
+    private void OnPenaltyChanged(int penalty) => Set(UnitEntry.Consumables.Penalty, penalty, v => UnitEntry.Consumables.Penalty = v);
+
+    private void OnPilotingChanged(int piloting) => Set(UnitEntry.Piloting, piloting, v => UnitEntry.Piloting = v);
+
+    private void OnSpeedChanged(int speed) => Set(UnitEntry.Speed, speed, v => UnitEntry.Speed = v);
+
+    private void OnStaticDataHiddenChanged(bool staticDataShown) => Set(UnitEntry.StaticDataHidden, !staticDataShown, v => UnitEntry.StaticDataHidden = v);
+
+    private void OnTonnageChanged(int tonnage) => Set(UnitEntry.Tonnage, tonnage, v => UnitEntry.Tonnage = v);
+
+    private void OnTroopersChanged(int troopers) => Set(UnitEntry.Troopers, troopers, v => UnitEntry.Troopers = v);
+
+    // Automatically alter heat by a corresponding amount if number of sinks is changed.
+    // The rationalization is that if the unit took damage last turn before sinking and the player adjusts
+    // the number of sinks after turn resolution, the calculated value was made with too many sinks.
+    private void OnSinksChanged(int sinks) => Set(UnitEntry.Sinks, sinks, v =>
+    {
+        UnitEntry.Consumables.Heat = Math.Max(0, UnitEntry.Consumables.Heat + UnitEntry.Sinks - v);
+        UnitEntry.Sinks = v;
+    });
+
+    private void OnUnitTypeChanged(UnitType unitType) => Set(UnitEntry.Type, unitType, v => UnitEntry.Type = v);
+
+    private void OnMovementClassChanged(MovementClass movementClass) => Set(UnitEntry.MovementClass, movementClass, v =>
+    {
+        UnitEntry.MovementClass = v;
+
+        if (v is MovementClass.Immobile or MovementClass.Stationary)
+        {
+            UnitEntry.Movement = 0;
+        }
+    });
+
+    private void OnEvasionChanged(bool evading) => Set(UnitEntry.Evading, evading, v => UnitEntry.Evading = v);
+
+    private void OnMovementChanged(int movement) => Set(UnitEntry.Movement, movement, v => UnitEntry.Movement = v);
+
+    private void OnMultiTargetChanged(bool multiTarget) => Set(UnitEntry.MultiTarget, multiTarget, v => UnitEntry.MultiTarget = v);
+
+    private void OnStanceChanged(Stance stance) => Set(UnitEntry.Stance, stance, v => UnitEntry.Stance = v);
+
+    private void OnNarcedChanged(bool narced) => Set(UnitEntry.Narced, narced, v => UnitEntry.Narced = v);
+
+    private void OnTaggedChanged(bool tagged) => Set(UnitEntry.Tagged, tagged, v => UnitEntry.Tagged = v);
+
+    private void Set<T>(T current, T value, Action<T> apply)
+    {
+        if (!EqualityComparer<T>.Default.Equals(current, value))
+        {
+            apply(value);
+            SendUpdate();
+        }
+    }
+
+    private void OnWeaponBayDeleted(WeaponBay weaponBay)
+    {
+        UnitEntry.WeaponBays.Remove(weaponBay);
+        SendUpdate();
+    }
+
+    public void MoveUp()
+    {
+        if (_userStateController.PlayerState.UnitEntries.MoveUp(UnitEntry))
+        {
+            _userStateController.NotifyPlayerDataUpdated();
+        }
+    }
+
+    public void MoveDown()
+    {
+        if (_userStateController.PlayerState.UnitEntries.MoveDown(UnitEntry))
+        {
+            _userStateController.NotifyPlayerDataUpdated();
+        }
+    }
+
+    #endregion
+
+    #region modals
+
+    private bool _showModalDelete = false;
+    private bool _showModalLoad = false;
+    private bool _showModalSave = false;
+    private string _modalUnitName = string.Empty;
+    private SortedDictionary<string, string> _savedUnitNames = [];
+
+    private void ShowModalDelete()
+    {
+        _showModalDelete = true;
+    }
+
+    private async Task ShowModalLoad()
+    {
+        // Fetch saved unit names from Redis once when the modal opens rather than on every
+        // re-render while it is open. Loading units is rare, so the snapshot is always current enough.
+        try
+        {
+            _savedUnitNames = _commonData.GetSavedUnitNames();
+        }
+        catch (DataAccessException ex)
+        {
+            await _resolverCommunicator.SendErrorMessage($"Could not fetch saved units. Reason: {ex.Message}");
+            return;
+        }
+
+        _modalUnitName = string.Empty;
+        _showModalLoad = true;
+    }
+
+    private void ShowModalSave()
+    {
+        _showModalSave = true;
+    }
+
+    private void ModalClose()
+    {
+        _showModalDelete = false;
+        _showModalLoad = false;
+        _showModalSave = false;
+    }
+
+    private async Task ModalSave()
+    {
+        ModalClose();
+
+        try
+        {
+            await _commonData.SaveUnit(UnitEntry);
+        }
+        catch (DataAccessException ex)
+        {
+            await _resolverCommunicator.SendErrorMessage($"Could not save unit {UnitEntry.Name}. Reason: {ex.Message}");
+        }
+    }
+
+    private async Task ModalLoad()
+    {
+        ModalClose();
+
+        if (string.IsNullOrEmpty(_modalUnitName))
+        {
+            await _resolverCommunicator.SendErrorMessage("No unit selected for loading.");
+            return;
+        }
+
+        Unit unit;
+
+        try
+        {
+            unit = _commonData.GetUnit(_modalUnitName);
+        }
+        catch (DataAccessException ex)
+        {
+            await _resolverCommunicator.SendErrorMessage($"Could not load unit {_modalUnitName}. Reason: {ex.Message}");
+            return;
+        }
+
+        UnitEntry.FromUnit(unit);
+        UnitEntry.Id = Guid.NewGuid(); // Reset unit identity. Also forces redraw
+        await OnLoad.InvokeAsync(UnitEntry);
+    }
+
+    private void OnLoadedUnitNameChanged(string unitName)
+    {
+        _modalUnitName = unitName;
+    }
+
+    #endregion
+
+    public void Dispose()
+    {
+        _userStateController.OnInvalidUnitListUpdated -= InvokeStateChange;
+    }
+}

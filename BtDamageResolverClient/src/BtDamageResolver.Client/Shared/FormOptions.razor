@@ -1,0 +1,158 @@
+﻿@using Faemiyah.BtDamageResolver.Api.Enums
+@using Faemiyah.BtDamageResolver.Client.Logic
+@inject CommonData _commonData
+@inject UserStateController _userStateController
+
+@{
+    var adminRights = _userStateController.IsAdmin;
+}
+
+<div class="resolver_div_componentcontainer">
+    
+    <h2 class="resolver_header">
+        Player options
+    </h2>
+    
+    @if (_userStateController.PlayerOptions != null)
+    {
+        <h3 class="resolver_header">
+            Dashboard elements
+        </h3>
+
+        <div class="resolver_div_options">
+            <FormCheckbox Checked="@_userStateController.PlayerOptions.DashboardShowTools" OnChanged="@OnToolVisibilityChanged">Tools</FormCheckbox>
+            <FormCheckbox Checked="@_userStateController.PlayerOptions.DashboardShowDamageRequests" OnChanged="@OnDamageRequestVisibilityChanged">Damage requests</FormCheckbox>
+            <FormCheckbox Checked="@_userStateController.PlayerOptions.DashboardShowDamageReports" OnChanged="@OnDamageReportVisibilityChanged">Damage reports</FormCheckbox>
+        </div>
+
+        <h3 class="resolver_header">
+            Damage report elements
+        </h3>
+
+        <div class="resolver_div_options">
+            <FormCheckbox Checked="@_userStateController.PlayerOptions.DamageReportsShowAttackLog" OnChanged="@OnAttackLogVisibilityChanged">Attack logs</FormCheckbox>
+            <FormCheckbox Checked="@_userStateController.PlayerOptions.DamageReportsCombine" OnChanged="@OnCombinedDamageReportsVisibilityChanged">Combine damage reports when possible</FormCheckbox>
+            <FormCheckbox Checked="@_userStateController.PlayerOptions.DamageReportsShowMovement" OnChanged="@OnMovementDamageReportsVisibilityChanged">Unit movement damage reports</FormCheckbox>
+            <FormCheckbox Checked="@_userStateController.PlayerOptions.DamageReportsShowOtherPlayers" OnChanged="@OnOtherPlayerDamageReportsVisibilityChanged">Other players' damage reports</FormCheckbox>
+            <FormCheckbox Checked="@_userStateController.PlayerOptions.DamageReportsShowSummary" OnChanged="@OnDamageReportsSummaryChanged">Damage summary</FormCheckbox>
+        </div>
+
+        <h3 class="resolver_header">
+            User interface options
+        </h3>
+
+        <div class="resolver_div_options">
+            <FormCheckbox Checked="@_userStateController.PlayerOptions.HighlightUnalteredFields" OnChanged="@OnHighlightFieldVisibilityChanged">Highlight unaltered fields</FormCheckbox>
+        </div>
+
+
+        <h3 class="resolver_header">
+            Attack log entries in the attack log
+        </h3>
+
+        <div class="resolver_div_options">
+            @foreach (var attackLogEntryType in _userStateController.PlayerOptions.AttackLogEntryVisibility)
+            {
+                <FormToggle @key="@attackLogEntryType.Key" Checked="@attackLogEntryType.Value" OnChanged="@(e => OnAttackLogEntryVisibilityChanged(attackLogEntryType.Key, e))">@attackLogEntryType.Key</FormToggle>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="resolver_div_options">
+            No player options have been received from the server.
+        </div>
+    }
+</div>
+
+<div class="resolver_div_componentcontainer">
+
+    <h2 class="resolver_header">
+        Game options
+    </h2>
+
+    @if (_userStateController.GameOptions != null)
+    {
+        <h3 class="resolver_header">
+            General rules
+        </h3>
+
+        <div class="resolver_div_options">
+            <FormCheckbox Checked="@_userStateController.GameOptions.Rules[Rule.FloatingCritical]" Disabled="@(!adminRights)" OnChanged="@(e => OnRuleChanged(Rule.FloatingCritical, e))">Floating critical</FormCheckbox>
+            <FormCheckbox Checked="@_userStateController.GameOptions.Rules[Rule.ImprovedVehicleSurvivability]" Disabled="@(!adminRights)" OnChanged="@(e => OnRuleChanged(Rule.ImprovedVehicleSurvivability, e))">Improved vehicle survivability</FormCheckbox>
+        </div>
+
+
+        <h3 class="resolver_header">
+            Weather conditions
+        </h3>
+
+        <div class="resolver_div_options">
+            <label class="resolver_div_options_label">Modifier to all weapon attacks</label>
+            <FormRadio @key="@_userStateController.GameOptions.TimeStamp" Options="@_commonData.MapAttackModifier" SelectedOption="@_userStateController.GameOptions.PenaltyAll" Disabled="@(!adminRights)" OnChanged="(int penalty) => OnWeatherModifierChangedAll(penalty)"></FormRadio>
+        </div>
+        <div class="resolver_div_options">
+            <label class="resolver_div_options_label">Modifier to Ballistic weapon attacks</label>
+            <FormRadio @key="@_userStateController.GameOptions.TimeStamp" Options="@_commonData.MapAttackModifier" SelectedOption="@_userStateController.GameOptions.PenaltyBallistic" Disabled="@(!adminRights)" OnChanged="(int penalty) => OnWeatherModifierChangedBallistic(penalty)"></FormRadio>
+        </div>
+        <div class="resolver_div_options">
+            <label class="resolver_div_options_label">Modifier to Energy weapon attacks</label>
+            <FormRadio @key="@_userStateController.GameOptions.TimeStamp" Options="@_commonData.MapAttackModifier" SelectedOption="@_userStateController.GameOptions.PenaltyEnergy" Disabled="@(!adminRights)" OnChanged="(int penalty) => OnWeatherModifierChangedEnergy(penalty)"></FormRadio>
+        </div>
+        <div class="resolver_div_options">
+            <label class="resolver_div_options_label">Modifier to Missile weapon attacks</label>
+            <FormRadio @key="@_userStateController.GameOptions.TimeStamp" Options="@_commonData.MapAttackModifier" SelectedOption="@_userStateController.GameOptions.PenaltyMissile" Disabled="@(!adminRights)" OnChanged="(int penalty) => OnWeatherModifierChangedMissile(penalty)"></FormRadio>
+        </div>
+    }
+    else
+    {
+        <div class="resolver_div_options">
+            No game options have been received from the server or not connected to a game.
+        </div>
+    }
+</div>
+
+@code {
+    private void OnAttackLogVisibilityChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.DamageReportsShowAttackLog, value, v => _userStateController.PlayerOptions.DamageReportsShowAttackLog = v);
+
+    private void OnCombinedDamageReportsVisibilityChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.DamageReportsCombine, value, v => _userStateController.PlayerOptions.DamageReportsCombine = v);
+
+    private void OnToolVisibilityChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.DashboardShowTools, value, v => _userStateController.PlayerOptions.DashboardShowTools = v);
+
+    private void OnDamageRequestVisibilityChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.DashboardShowDamageRequests, value, v => _userStateController.PlayerOptions.DashboardShowDamageRequests = v);
+
+    private void OnDamageReportVisibilityChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.DashboardShowDamageReports, value, v => _userStateController.PlayerOptions.DashboardShowDamageReports = v);
+
+    private void OnDamageReportsSummaryChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.DamageReportsShowSummary, value, v => _userStateController.PlayerOptions.DamageReportsShowSummary = v);
+
+    private void OnMovementDamageReportsVisibilityChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.DamageReportsShowMovement, value, v => _userStateController.PlayerOptions.DamageReportsShowMovement = v);
+
+    private void OnOtherPlayerDamageReportsVisibilityChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.DamageReportsShowOtherPlayers, value, v => _userStateController.PlayerOptions.DamageReportsShowOtherPlayers = v);
+
+    private void OnAttackLogEntryVisibilityChanged(AttackLogEntryType attackLogEntryType, bool value) => SetPlayerOption(_userStateController.PlayerOptions.AttackLogEntryVisibility[attackLogEntryType], value, v => _userStateController.PlayerOptions.AttackLogEntryVisibility[attackLogEntryType] = v);
+
+    private void OnHighlightFieldVisibilityChanged(bool value) => SetPlayerOption(_userStateController.PlayerOptions.HighlightUnalteredFields, value, v => _userStateController.PlayerOptions.HighlightUnalteredFields = v);
+
+    private void OnRuleChanged(Rule rule, bool value) => SetGameOption(_userStateController.GameOptions.Rules[rule], value, v => _userStateController.GameOptions.Rules[rule] = v);
+
+    private void OnWeatherModifierChangedAll(int value) => SetGameOption(_userStateController.GameOptions.PenaltyAll, value, v => _userStateController.GameOptions.PenaltyAll = v);
+
+    private void OnWeatherModifierChangedBallistic(int value) => SetGameOption(_userStateController.GameOptions.PenaltyBallistic, value, v => _userStateController.GameOptions.PenaltyBallistic = v);
+
+    private void OnWeatherModifierChangedEnergy(int value) => SetGameOption(_userStateController.GameOptions.PenaltyEnergy, value, v => _userStateController.GameOptions.PenaltyEnergy = v);
+
+    private void OnWeatherModifierChangedMissile(int value) => SetGameOption(_userStateController.GameOptions.PenaltyMissile, value, v => _userStateController.GameOptions.PenaltyMissile = v);
+
+    private void SetPlayerOption<T>(T current, T value, Action<T> apply) => Set(current, value, apply, _userStateController.NotifyPlayerOptionsChanged);
+
+    private void SetGameOption<T>(T current, T value, Action<T> apply) => Set(current, value, apply, _userStateController.NotifyGameOptionsChanged);
+
+    private static void Set<T>(T current, T value, Action<T> apply, Action notify)
+    {
+        if (!EqualityComparer<T>.Default.Equals(current, value))
+        {
+            apply(value);
+            notify();
+        }
+    }
+}

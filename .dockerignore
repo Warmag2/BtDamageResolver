@@ -1,7 +1,9 @@
 **/bin/
+**/.env
 **/obj/
 **/.vs/
 **/*.user
 .git/
 .github/
 CustomNugets/
+**/appsettings.Development.json

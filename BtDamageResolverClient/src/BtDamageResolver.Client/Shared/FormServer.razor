@@ -1,0 +1,151 @@
+﻿@inherits BaseFaemiyahComponent
+@using Faemiyah.BtDamageResolver.Api.Entities
+@using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities
+@using Faemiyah.BtDamageResolver.Client.Communication
+@using Faemiyah.BtDamageResolver.Client.Logic
+@inject ResolverCommunicator _resolverCommunicator
+@inject UserStateController _userStateController
+@inject CommonData _commonData
+@implements IDisposable
+
+@{
+    var connectionState = _userStateController.IsConnectedToServer ? "active" : "inactive";
+}
+
+<div class="resolver_div_componentgroup">
+
+    <div class="resolver_div_componentrow">
+        <h2 class="resolver_header">
+            Connection:
+            <span class="resolver_span_loginindicator @connectionState">@connectionState</span>
+        </h2>
+    </div>
+
+    @if (!_userStateController.IsConnectedToServer)
+    {
+        <div class="resolver_div_componentrow">
+            <div class="resolver_div_componentcell">
+                <FormCredentials IsPlayerLogin="true" OnSubmit="@Connect">Player</FormCredentials>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="resolver_div_componentrow">
+            <div class="resolver_div_componentcell">
+                <button class="resolver_button resolver_button_leave" @onclick="Disconnect">Disconnect</button>
+            </div>
+        </div>
+
+        <div class="resolver_div_componentrow">
+            <div class="resolver_div_componentcell">
+                <h3 class="resolver_header">
+                    Games with recent activity
+                </h3>
+            </div>
+        </div>
+
+        <div class="resolver_div_componentrow">
+            <FormGameList Games="@_userStateController.GameEntries.Values.ToList()" OnJoin="@OnGameJoinButtonPressed"></FormGameList>
+        </div>
+
+        <div class="resolver_div_componentrow">
+            <div class="resolver_div_componentcell">
+                <h3 class="resolver_header">
+                    Manual game connection
+                </h3>
+            </div>
+        </div>
+        <div class="resolver_div_componentrow">
+            <FormCredentials OnSubmit="@JoinGame">Game</FormCredentials>
+        </div>
+    }
+</div>
+
+@if (_showModal)
+{
+    <ContainerModal Title="Password required" OnPrimary="ModalCompleted" OnClose="ModalCancel">
+        <label class="resolver_label_auth">
+            Password:
+            <input class="resolver_input resolver_input_text" type="password" autocomplete="off" @bind="_joinDialogGamePassword" />
+        </label>
+    </ContainerModal>
+}
+
+@code
+{
+    private bool _showModal = false;
+    private string _joinDialogGameName = string.Empty;
+    private string _joinDialogGamePassword = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _userStateController.OnGameEntriesReceived += InvokeStateChange;
+        RefreshGameList();
+    }
+
+    private void Connect(Credentials credentials)
+    {
+        _resolverCommunicator.Connect(credentials);
+    }
+
+    private void Disconnect()
+    {
+        _resolverCommunicator.Disconnect();
+    }
+
+    private void JoinGame(Credentials credentials)
+    {
+        _resolverCommunicator.JoinGame(credentials);
+    }
+
+    private void RefreshGameList()
+    {
+        if (!_userStateController.IsConnectedToGame)
+        {
+            IReadOnlyCollection<GameEntry> games;
+
+            try
+            {
+                games = _commonData.GetGameEntries();
+            }
+            catch (DataAccessException ex)
+            {
+                _ = _resolverCommunicator.SendErrorMessage($"Could not fetch the game list. Reason: {ex.Message}");
+                return;
+            }
+
+            _userStateController.GameEntries = games.ToDictionary(s => s.GetName(), s => s);
+
+            InvokeStateChange();
+        }
+    }
+
+    private void OnGameJoinButtonPressed(string gameName)
+    {
+        if (_userStateController.GameEntries.TryGetValue(gameName, out var entry) && entry.PasswordProtected)
+        {
+            _joinDialogGameName = gameName;
+            ModalShow();
+        }
+        else
+        {
+            JoinGame(new Credentials { Name = gameName, Password = string.Empty });
+        }
+    }
+
+    private void ModalShow() => _showModal = true;
+
+    private void ModalCancel() => _showModal = false;
+
+    private void ModalCompleted()
+    {
+        _showModal = false;
+        JoinGame(new Credentials { Name = _joinDialogGameName, Password = _joinDialogGamePassword });
+    }
+
+    public void Dispose()
+    {
+        _userStateController.OnGameEntriesReceived -= InvokeStateChange;
+    }
+}
