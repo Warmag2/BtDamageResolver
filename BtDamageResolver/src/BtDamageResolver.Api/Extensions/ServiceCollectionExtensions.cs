@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories;
 using Faemiyah.BtDamageResolver.Api.Constants;
 using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;

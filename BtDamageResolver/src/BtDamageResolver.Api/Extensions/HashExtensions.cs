@@ -1,4 +1,4 @@
-namespace Faemiyah.BtDamageResolver.Api.Extensions;
+﻿namespace Faemiyah.BtDamageResolver.Api.Extensions;
 
 /// <summary>
 /// Simple hashing methods which are independent with respect to the platform.

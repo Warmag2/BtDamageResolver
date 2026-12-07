@@ -389,27 +389,16 @@ public class Weapon : NamedEntity, IEntityWithRulesValidation
             return false;
         }
 
-        Damage.MergeAdditionally(weapon.Damage);
-        DamageAerospace.MergeAdditionally(weapon.DamageAerospace);
-        Heat.MergeAdditionally(weapon.Heat);
-
         if (HitModifier != weapon.HitModifier)
         {
             return false;
         }
-
-        // Normal ranges cannot be merged efficiently and are meaningless for merged aerospace bays.
-        // Minimum ranges cannot be merged efficiently and are meaningless for merged aerospace bays.
-        // Merging aerospace ranges to the larger one is fine, as this will be only used by large aerospace units
-        RangeAerospace = (RangeBracket)Math.Max((int)RangeAerospace, (int)weapon.RangeAerospace);
 
         // Special damage entries are merged additively if they match.
         if (SpecialDamage.Count != weapon.SpecialDamage.Count || !SpecialDamage.TrueForAll(s => weapon.SpecialDamage.Exists(f => f.Type == s.Type)))
         {
             return false;
         }
-
-        MergeSpecialDamageEntries(weapon.SpecialDamage);
 
         if (!SpecialFeatures.DeepEquals(weapon.SpecialFeatures))
         {
@@ -425,6 +414,18 @@ public class Weapon : NamedEntity, IEntityWithRulesValidation
         {
             return false;
         }
+
+        // Merge only after every check has passed, so that a failed merge leaves this weapon unchanged.
+        Damage.MergeAdditionally(weapon.Damage);
+        DamageAerospace.MergeAdditionally(weapon.DamageAerospace);
+        Heat.MergeAdditionally(weapon.Heat);
+
+        // Normal ranges cannot be merged efficiently and are meaningless for merged aerospace bays.
+        // Minimum ranges cannot be merged efficiently and are meaningless for merged aerospace bays.
+        // Merging aerospace ranges to the larger one is fine, as this will be only used by large aerospace units
+        RangeAerospace = (RangeBracket)Math.Max((int)RangeAerospace, (int)weapon.RangeAerospace);
+
+        MergeSpecialDamageEntries(weapon.SpecialDamage);
 
         return true;
     }

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Repositories;
@@ -37,6 +37,24 @@ internal class CachedEntityRepositoryTests
         (await act.Should().ThrowAsync<DataAccessException>()).Which.ErrorCode.Should().Be(DataAccessErrorCode.AlreadyExists);
         repository.GetAll().Should().BeEquivalentTo([existing]);
         backingRepository.Verify(r => r.AddAsync(It.IsAny<Ammo>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Getting an entity which is not cached must fail with NotFound.
+    /// </summary>
+    [Test]
+    public void Get_EntityNotCached_ThrowsNotFound()
+    {
+        // Arrange
+        var backingRepository = new Mock<IEntityRepository<Ammo, string>>(MockBehavior.Strict);
+        backingRepository.Setup(r => r.GetAll()).Returns(new List<Ammo>());
+        var repository = new CachedEntityRepository<Ammo, string>(NullLogger<CachedEntityRepository<Ammo, string>>.Instance, backingRepository.Object);
+
+        // Act
+        var act = () => repository.Get("TestAmmo");
+
+        // Assert
+        act.Should().Throw<DataAccessException>().Which.ErrorCode.Should().Be(DataAccessErrorCode.NotFound);
     }
 
     /// <summary>

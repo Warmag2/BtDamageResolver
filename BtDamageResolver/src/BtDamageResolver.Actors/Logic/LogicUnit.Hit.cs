@@ -28,7 +28,7 @@ public partial class LogicUnit
 
         // Single missile handling. If AMS destroys the only missile, this causes a total miss.
         // In this type of a case, streak missiles such as a hypothetical SRM-1 would still have fired.
-        if (Unit.HasFeature(UnitFeature.Ams) && combatAction.HitHappened && IsSingleMissile(combatAction.Weapon, combatAction.RangeBracket))
+        if (Unit.HasFeature(UnitFeature.Ams) && combatAction.HitHappened && IsSingleMissile(combatAction.Weapon))
         {
             if (combatAction.Weapon.HasFeature(WeaponFeature.AmsImmune, out _))
             {
@@ -81,11 +81,10 @@ public partial class LogicUnit
     /// Checks whether the weapon fires a single missile, which AMS either destroys completely or not at all.
     /// </summary>
     /// <param name="weapon">The weapon.</param>
-    /// <param name="rangeBracket">The range bracket the weapon fires at.</param>
     /// <returns><b>True</b> if the weapon fires a single missile, <b>false</b> otherwise.</returns>
-    protected static bool IsSingleMissile(Weapon weapon, RangeBracket rangeBracket)
+    protected static bool IsSingleMissile(Weapon weapon)
     {
-        return weapon.Type == WeaponType.Missile && (weapon.Damage[rangeBracket] == 1 || !weapon.HasFeature(WeaponFeature.Cluster, out _));
+        return weapon.Type == WeaponType.Missile && !weapon.HasFeature(WeaponFeature.Cluster, out _);
     }
 
     private CombatAction ResolveHit(DamageReport hitCalculationDamageReport, ILogicUnit target, Arc primaryTargetArc, FiringSolution firingSolution, bool isPrimaryTarget, Weapon weapon, WeaponBay weaponBay, WeaponEntry weaponEntry)

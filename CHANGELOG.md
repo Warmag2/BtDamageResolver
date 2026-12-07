@@ -166,6 +166,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Units stayed flagged invalid after their data was corrected.
 - BA Tag used the wrong attack type instead of target acquisition.
 - Weapon entry text was inserted into tooltip HTML without encoding.
+- Defender AMS ammo was shown in damage reports but never deducted from the defending unit.
+- Cluster missiles with a damage value of 1 were treated as single missiles, so AMS was applied and spent twice.
+- Repository `Get` now throws `DataAccessException` (NotFound) for a missing entity instead of returning null; use `TryGet` for optional lookups.
+- A failed `Weapon.MergeIntoBay` left the bay weapon partially merged.
 
 ### Wontfix / Needs discussion
 

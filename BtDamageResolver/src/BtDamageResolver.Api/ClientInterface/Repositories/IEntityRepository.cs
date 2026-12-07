@@ -45,9 +45,19 @@ public interface IEntityRepository<TEntity, TKey>
     /// Gets a <typeparamref name="TEntity"/> with the given key from the repository.
     /// </summary>
     /// <param name="key">The key of the entity to get.</param>
-    /// <returns>The entity, or null, if none could be found.</returns>
+    /// <returns>The entity.</returns>
+    /// <exception cref="DataAccessException"> with the error code NotFound if the entity does not exist.</exception>
     /// <exception cref="DataAccessException"> with the error code OperationFailure if there is a problem with the repository.</exception>
     TEntity Get(TKey key);
+
+    /// <summary>
+    /// Tries to get a <typeparamref name="TEntity"/> with the given key from the repository.
+    /// </summary>
+    /// <param name="key">The key of the entity to get.</param>
+    /// <param name="entity">The entity, or null, if none could be found.</param>
+    /// <returns><b>True</b> if the entity was found, <b>false</b> otherwise.</returns>
+    /// <exception cref="DataAccessException"> with the error code OperationFailure if there is a problem with the repository.</exception>
+    bool TryGet(TKey key, out TEntity entity);
 
     /// <summary>
     /// Get all entities from the repository.

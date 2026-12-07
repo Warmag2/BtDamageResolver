@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using CommandLine;
@@ -45,13 +45,13 @@ internal static class Program
 
         var result = Parser.Default.ParseArguments<DataExportOptions>(args)
             .MapResult(
-                initOptions => RunDataExport(host.Services, initOptions).Result,
+                initOptions => RunDataExport(host.Services, logger, initOptions).Result,
                 errs => 1);
 
         return result;
     }
 
-    private static async Task<int> RunDataExport(IServiceProvider services, DataExportOptions options)
+    private static async Task<int> RunDataExport(IServiceProvider services, ILogger logger, DataExportOptions options)
     {
         try
         {
@@ -60,7 +60,7 @@ internal static class Program
         }
         catch (Exception e)
         {
-            Console.WriteLine(e);
+            logger.LogError(e, "Data export failed");
             return 1;
         }
 

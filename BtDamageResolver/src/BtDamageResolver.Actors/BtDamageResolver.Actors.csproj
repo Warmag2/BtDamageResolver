@@ -8,4 +8,8 @@
     <ProjectReference Include="..\BtDamageResolver.Actors.Abstractions\BtDamageResolver.Actors.Abstractions.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Faemiyah.BtDamageResolver.UnitTests" />
+  </ItemGroup>
+
 </Project>

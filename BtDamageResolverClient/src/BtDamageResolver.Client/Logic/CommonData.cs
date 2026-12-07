@@ -467,7 +467,8 @@ public class CommonData
     /// Gets an unit from the unit repository.
     /// </summary>
     /// <param name="unitName">The name of the unit to get.</param>
-    /// <returns>The unit, if found, and null otherwise.</returns>
+    /// <returns>The unit.</returns>
+    /// <exception cref="Faemiyah.BtDamageResolver.Api.Exceptions.DataAccessException">Thrown with <see cref="DataAccessErrorCode.NotFound"/> if the unit does not exist.</exception>
     public Unit GetUnit(string unitName)
     {
         return _unitRepository.Get(unitName);

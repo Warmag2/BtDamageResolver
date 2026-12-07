@@ -1,4 +1,4 @@
-namespace Faemiyah.BtDamageResolver.Api.ClientInterface.Compression;
+﻿namespace Faemiyah.BtDamageResolver.Api.ClientInterface.Compression;
 
 /// <summary>
 /// Compression algorithms supported for on-wire Redis pub/sub payloads.

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using CommandLine;
@@ -45,13 +45,13 @@ internal static class Program
 
         var result = Parser.Default.ParseArguments<DataImportOptions>(args)
             .MapResult(
-                initOptions => RunDataImport(host.Services, initOptions).Result,
+                initOptions => RunDataImport(host.Services, logger, initOptions).Result,
                 errs => 1);
 
         return result;
     }
 
-    private static async Task<int> RunDataImport(IServiceProvider services, DataImportOptions options)
+    private static async Task<int> RunDataImport(IServiceProvider services, ILogger logger, DataImportOptions options)
     {
         try
         {
@@ -60,7 +60,7 @@ internal static class Program
         }
         catch (Exception e)
         {
-            Console.WriteLine(e);
+            logger.LogError(e, "Data import failed");
             return 1;
         }
 

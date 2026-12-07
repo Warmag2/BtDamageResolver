@@ -138,7 +138,7 @@ public abstract class LogicUnitAerospace : LogicUnit
         switch (combatAction.Weapon.Type)
         {
             case WeaponType.Missile:
-                if (target.Unit.HasFeature(UnitFeature.Ams) && !IsSingleMissile(combatAction.Weapon, combatAction.RangeBracket))
+                if (target.Unit.HasFeature(UnitFeature.Ams) && !IsSingleMissile(combatAction.Weapon))
                 {
                     if (combatAction.Weapon.HasFeature(WeaponFeature.AmsImmune, out _))
                     {

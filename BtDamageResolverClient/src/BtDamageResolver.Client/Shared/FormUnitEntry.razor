@@ -1,4 +1,4 @@
-@inherits BaseFaemiyahComponent
+﻿@inherits BaseFaemiyahComponent
 @using Faemiyah.BtDamageResolver.Api.Entities
 @using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities
 @using Faemiyah.BtDamageResolver.Api.Enums
@@ -476,12 +476,6 @@
         catch (DataAccessException ex)
         {
             await _resolverCommunicator.SendErrorMessage($"Could not load unit {_modalUnitName}. Reason: {ex.Message}");
-            return;
-        }
-
-        if (unit == null)
-        {
-            await _resolverCommunicator.SendErrorMessage($"Unit {_modalUnitName} no longer exists.");
             return;
         }
 

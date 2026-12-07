@@ -62,16 +62,25 @@ public partial class GameActor
         return (primaryTargetCandidate.FiringSolution.Target, primaryTargetCandidate.FiringSolution.RelativeArc);
     }
 
-    private static void ProcessUnitAmmo(List<DamageReport> damageReports, UnitEntry unit)
+    internal static void ProcessUnitAmmo(List<DamageReport> damageReports, UnitEntry unit)
     {
-        foreach (var consumables in damageReports
-            .Where(
-                d => d.FiringUnitIds.Contains(unit.Id) &&
-                d.ConsumablesAttackers.ContainsKey(unit.Id) &&
-                d.ConsumablesAttackers[unit.Id].AmmoUsage.Count != 0)
-            .SelectMany(d => d.ConsumablesAttackers[unit.Id].AmmoUsage))
+        foreach (var damageReport in damageReports)
         {
-            unit.Consumables.SpendAmmo(consumables.Key, consumables.Value);
+            if (damageReport.FiringUnitIds.Contains(unit.Id) && damageReport.ConsumablesAttackers.TryGetValue(unit.Id, out var attackerConsumables))
+            {
+                foreach (var (ammoType, ammoAmount) in attackerConsumables.AmmoUsage)
+                {
+                    unit.Consumables.SpendAmmo(ammoType, ammoAmount);
+                }
+            }
+
+            if (damageReport.TargetUnitId == unit.Id)
+            {
+                foreach (var (ammoType, ammoAmount) in damageReport.ConsumablesDefender.AmmoUsage)
+                {
+                    unit.Consumables.SpendAmmo(ammoType, ammoAmount);
+                }
+            }
         }
     }
 

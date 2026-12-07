@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using Faemiyah.BtDamageResolver.Api.Validation;
 
 namespace Faemiyah.BtDamageResolver.Actors.Logic;
@@ -13,7 +13,7 @@ public partial class LogicUnit
     {
         var validationResult = Unit.Validate();
 
-        foreach (var weaponEntry in Unit.WeaponBays.SelectMany(w => w.Weapons).Where(w => !string.IsNullOrWhiteSpace(w.WeaponName) && RepositoryProvider.WeaponRepository.Get(w.WeaponName) == null))
+        foreach (var weaponEntry in Unit.WeaponBays.SelectMany(w => w.Weapons).Where(w => !string.IsNullOrWhiteSpace(w.WeaponName) && !RepositoryProvider.WeaponRepository.TryGet(w.WeaponName, out _)))
         {
             validationResult.Fail($"Unknown weapon: {weaponEntry.WeaponName}.");
         }

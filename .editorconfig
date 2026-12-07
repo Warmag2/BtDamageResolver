@@ -2,6 +2,9 @@
 ## Actual settings
 ##
 
+[*.{cs,razor}]
+charset = utf-8-bom
+
 [*.cs]
 # Organize usings
 csharp_using_directive_placement = outside_namespace

@@ -2,6 +2,7 @@
 using AwesomeAssertions;
 using Faemiyah.BtDamageResolver.Actors.Logic.ExpressionSolver;
 using Faemiyah.BtDamageResolver.Api;
+using Moq;
 using NUnit.Framework;
 
 namespace Faemiyah.BtDamageResolver.UnitTests;
@@ -122,6 +123,47 @@ internal class ExpressionTests
 
         // Assert
         act.Should().Throw<FormatException>();
+    }
+
+    /// <summary>
+    /// Integer parsing must round half-way results away from zero.
+    /// </summary>
+    /// <param name="input">The input expression.</param>
+    /// <param name="output">The correctly rounded result.</param>
+    [Test]
+    [TestCase("5/2", 3)]
+    [TestCase("-5/2", -3)]
+    [TestCase("9/4", 2)]
+    [TestCase("-9/4", -2)]
+    [TestCase("7/4", 2)]
+    public void MathExpressionParse_FractionalResult_RoundsHalfAwayFromZero(string input, int output)
+    {
+        // Arrange
+        var mathExpression = new MathExpression(new ResolverRandom());
+
+        // Act
+        var result = mathExpression.Parse(input);
+
+        // Assert
+        result.Should().Be(output);
+    }
+
+    /// <summary>
+    /// Dice expressions must be rolled every time instead of being served from the result cache.
+    /// </summary>
+    [Test]
+    public void MathExpressionParse_DiceExpressionRepeated_RollsEachTime()
+    {
+        // Arrange
+        var random = new Mock<IResolverRandom>(MockBehavior.Strict);
+        random.SetupSequence(r => r.DX(6)).Returns(2).Returns(5);
+        var mathExpression = new MathExpression(random.Object);
+
+        // Act
+        int[] results = [mathExpression.Parse("1d6"), mathExpression.Parse("1d6")];
+
+        // Assert
+        results.Should().Equal(2, 5);
     }
 
     /// <summary>

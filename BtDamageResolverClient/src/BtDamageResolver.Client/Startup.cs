@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using Faemiyah.BtDamageResolver.Api.ClientInterface.Compression;
 using Faemiyah.BtDamageResolver.Api.Extensions;

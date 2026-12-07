@@ -1,4 +1,6 @@
+﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using AwesomeAssertions;
 using Faemiyah.BtDamageResolver.Api.Entities;
 using Faemiyah.BtDamageResolver.Api.Entities.RepositoryEntities;
@@ -140,6 +142,73 @@ internal class WeaponTests
     }
 
     /// <summary>
+    /// Merging compatible weapons into a bay must sum damage, heat and special damage, and use the longest aerospace range.
+    /// </summary>
+    [Test]
+    public void CreateWeaponBayWeapon_CompatibleWeapons_MergesIntoSingleWeapon()
+    {
+        // Arrange
+        var first = CreateWeapon(heat: 3);
+        first.SpecialDamage = [new SpecialDamageEntry { Type = SpecialDamageType.Heat, Data = "2" }];
+        var second = CreateWeapon(heat: 5);
+        second.RangeAerospace = RangeBracket.Long;
+        second.SpecialDamage = [new SpecialDamageEntry { Type = SpecialDamageType.Heat, Data = "4" }];
+        var expected = first.Copy();
+        expected.Damage = CreateRangeDictionary(10);
+        expected.DamageAerospace = first.DamageAerospace.ToDictionary(d => d.Key, d => d.Value * 2);
+        expected.Heat = CreateRangeDictionary(8);
+        expected.RangeAerospace = RangeBracket.Long;
+        expected.SpecialDamage = [new SpecialDamageEntry { Type = SpecialDamageType.Heat, Data = "2 + 4" }];
+
+        // Act
+        var (successful, weaponBayWeapon) = Weapon.CreateWeaponBayWeapon([first, second]);
+
+        // Assert
+        successful.Should().BeTrue();
+        weaponBayWeapon.Should().BeEquivalentTo(expected);
+    }
+
+    /// <summary>
+    /// Weapons which differ in a property that cannot be merged must not form a bay weapon.
+    /// </summary>
+    /// <param name="makeIncompatible">Changes the second weapon so that it differs from the first.</param>
+    [Test]
+    [TestCaseSource(nameof(IncompatibleWeaponChanges))]
+    public void CreateWeaponBayWeapon_IncompatibleWeapons_Fails(Action<Weapon> makeIncompatible)
+    {
+        // Arrange
+        var first = CreateWeapon(heat: 3);
+        var second = CreateWeapon(heat: 3);
+        makeIncompatible(second);
+
+        // Act
+        var result = Weapon.CreateWeaponBayWeapon([first, second]);
+
+        // Assert
+        result.Should().Be((false, (Weapon)null));
+    }
+
+    /// <summary>
+    /// A failed bay merge must leave the bay weapon unchanged.
+    /// </summary>
+    [Test]
+    public void MergeIntoBay_IncompatibleWeapon_LeavesWeaponUnchanged()
+    {
+        // Arrange
+        var bayWeapon = CreateWeapon(heat: 3);
+        var other = CreateWeapon(heat: 5);
+        other.RangeAerospace = RangeBracket.Long;
+        other.UsesAmmo = true;
+        var expected = bayWeapon.Copy();
+
+        // Act
+        bayWeapon.MergeIntoBay(other);
+
+        // Assert
+        bayWeapon.Should().BeEquivalentTo(expected);
+    }
+
+    /// <summary>
     /// Comparing a weapon feature entry to null must report inequality instead of throwing.
     /// </summary>
     [Test]
@@ -171,6 +240,18 @@ internal class WeaponTests
 
         // Assert
         equal.Should().BeFalse();
+    }
+
+    private static IEnumerable<TestCaseData> IncompatibleWeaponChanges()
+    {
+        yield return new TestCaseData((Action<Weapon>)(w => w.AttackType = AttackType.Artillery)).SetName("AttackType");
+        yield return new TestCaseData((Action<Weapon>)(w => w.CapitalScale = true)).SetName("CapitalScale");
+        yield return new TestCaseData((Action<Weapon>)(w => w.ClusterSize = 2)).SetName("ClusterSize");
+        yield return new TestCaseData((Action<Weapon>)(w => w.HitModifier = 1)).SetName("HitModifier");
+        yield return new TestCaseData((Action<Weapon>)(w => w.SpecialDamage = [new SpecialDamageEntry { Type = SpecialDamageType.Emp, Data = "1" }])).SetName("SpecialDamage");
+        yield return new TestCaseData((Action<Weapon>)(w => w.SpecialFeatures = [CreateFeature(WeaponFeature.Homing)])).SetName("SpecialFeatures");
+        yield return new TestCaseData((Action<Weapon>)(w => w.Type = WeaponType.Ballistic)).SetName("Type");
+        yield return new TestCaseData((Action<Weapon>)(w => w.UsesAmmo = true)).SetName("UsesAmmo");
     }
 
     private static WeaponFeatureEntry CreateFeature(WeaponFeature type)

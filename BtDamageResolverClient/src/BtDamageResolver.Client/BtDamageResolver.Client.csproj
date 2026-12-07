@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Faemiyah.BtDamageResolver.Api" Version="0.0.488" />
+    <PackageReference Include="Faemiyah.BtDamageResolver.Api" Version="0.0.489" />
     <PackageReference Include="Faemiyah.Common" Version="0.1.2" />
     <PackageReference Include="Faemiyah.Common.Hosting" Version="0.1.2" />
     <PackageReference Include="Faemiyah.Ui" Version="0.3.2" />

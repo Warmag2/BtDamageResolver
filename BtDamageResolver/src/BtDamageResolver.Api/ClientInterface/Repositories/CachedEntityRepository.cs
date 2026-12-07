@@ -101,7 +101,13 @@ public class CachedEntityRepository<TEntity, TKey> : IEntityRepository<TEntity, 
     /// <inheritdoc />
     public TEntity Get(TKey key)
     {
-        return _cache.TryGetValue(key, out var entity) ? entity : null;
+        return TryGet(key, out var entity) ? entity : throw new DataAccessException(DataAccessErrorCode.NotFound, $"Entity {key} of type {typeof(TEntity)} not found in the cache.");
+    }
+
+    /// <inheritdoc />
+    public bool TryGet(TKey key, out TEntity entity)
+    {
+        return _cache.TryGetValue(key, out entity);
     }
 
     /// <inheritdoc />
@@ -124,8 +130,7 @@ public class CachedEntityRepository<TEntity, TKey> : IEntityRepository<TEntity, 
                 continue;
             }
 
-            var item = _repository.Get(key);
-            if (item != null)
+            if (_repository.TryGet(key, out var item))
             {
                 _cache.TryAdd(key, item);
             }

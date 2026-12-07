@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using AwesomeAssertions;
 using Faemiyah.BtDamageResolver.Api.Entities;
@@ -112,6 +112,23 @@ internal class DamageReportTests
 
         // Assert
         consumables.Should().BeEquivalentTo(new Consumables { Heat = 3, Penalty = 3, AmmoUsage = new() { { "Ammo", 3 }, { "Other", 1 } } });
+    }
+
+    /// <summary>
+    /// Merging damage paper dolls of different types must fail instead of mixing damage across layouts.
+    /// </summary>
+    [Test]
+    public void DamagePaperDollMerge_DifferentTypes_Throws()
+    {
+        // Arrange
+        var damagePaperDoll = new DamagePaperDoll(new PaperDoll { Type = PaperDollType.BattleArmor });
+        var input = new DamagePaperDoll(new PaperDoll { Type = PaperDollType.Mech });
+
+        // Act
+        var act = () => damagePaperDoll.Merge(input);
+
+        // Assert
+        act.Should().Throw<InvalidOperationException>();
     }
 
     private static DamageReport CreateDamageReport()

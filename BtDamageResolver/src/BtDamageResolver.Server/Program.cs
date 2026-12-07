@@ -92,11 +92,9 @@ internal static class Program
                         options.ClusterId = "faemiyah";
                         options.ServiceId = "Resolver";
                     })
-                    .Configure<GrainCollectionOptions>(options => options.CollectionAge = TimeSpan.FromDays(1))
+                    .Configure<GrainCollectionOptions>(options => options.CollectionAge = TimeSpan.FromHours(6))
                     .Configure<ClusterMembershipOptions>(options =>
                     {
-                        options.DefunctSiloExpiration = TimeSpan.FromHours(1);
-                        options.NumMissedProbesLimit = 2;
                         options.NumMissedTableIAmAliveLimit = 1;
                         options.NumVotesForDeathDeclaration = 1;
                     })

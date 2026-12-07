@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -97,18 +97,19 @@ public class RedisEntityRepository<TEntity> : IEntityRepository<TEntity, string>
     /// <inheritdoc />
     public TEntity Get(string key)
     {
+        return TryGet(key, out var entity) ? entity : throw new DataAccessException(DataAccessErrorCode.NotFound, $"Entity {key} of type {typeof(TEntity)} not found in the database.");
+    }
+
+    /// <inheritdoc />
+    public bool TryGet(string key, out TEntity entity)
+    {
         try
         {
             var connection = GetConnection();
             var value = connection.StringGet(GetKey(key));
 
-            if (value != RedisValue.Null)
-            {
-                var entity = JsonSerializer.Deserialize<TEntity>(value.ToString(), _jsonSerializerOptions);
-                return entity;
-            }
-
-            return null;
+            entity = value.IsNull ? null : JsonSerializer.Deserialize<TEntity>(value.ToString(), _jsonSerializerOptions);
+            return entity != null;
         }
         catch (Exception ex)
         {

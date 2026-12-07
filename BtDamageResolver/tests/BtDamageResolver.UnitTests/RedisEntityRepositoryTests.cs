@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using System.Net;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -42,6 +42,26 @@ internal class RedisEntityRepositoryTests
 
         // Assert
         (await act.Should().ThrowAsync<DataAccessException>()).Which.ErrorCode.Should().Be(DataAccessErrorCode.AlreadyExists);
+    }
+
+    /// <summary>
+    /// Getting an entity which does not exist in Redis must fail with NotFound.
+    /// </summary>
+    [Test]
+    public void Get_KeyMissing_ThrowsNotFound()
+    {
+        // Arrange
+        var database = new Mock<IDatabase>(MockBehavior.Strict);
+        database
+            .Setup(d => d.StringGet("ResolverAmmo_TestAmmo", It.IsAny<CommandFlags>()))
+            .Returns(RedisValue.Null);
+        var repository = CreateRepository(database);
+
+        // Act
+        var act = () => repository.Get("TestAmmo");
+
+        // Assert
+        act.Should().Throw<DataAccessException>().Which.ErrorCode.Should().Be(DataAccessErrorCode.NotFound);
     }
 
     /// <summary>
