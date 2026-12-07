@@ -170,6 +170,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Cluster missiles with a damage value of 1 were treated as single missiles, so AMS was applied and spent twice.
 - Repository `Get` now throws `DataAccessException` (NotFound) for a missing entity instead of returning null; use `TryGet` for optional lookups.
 - A failed `Weapon.MergeIntoBay` left the bay weapon partially merged.
+- Deleting the last damage report of a turn twice threw `KeyNotFoundException`.
 
 ### Wontfix / Needs discussion
 

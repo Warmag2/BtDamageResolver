@@ -2,7 +2,7 @@
 
 ## Background
 
-The suite in `BtDamageResolver/tests/BtDamageResolver.UnitTests` has 88 tests. They cover:
+The suite in `BtDamageResolver/tests/BtDamageResolver.UnitTests` has 89 tests. They cover:
 - the expression parser and `MathExpression`
 - the repositories
 - copying and merging the main entities
@@ -94,7 +94,6 @@ Constructing a `LogicUnit` only stores its dependencies, so it can be built dire
     - `ToggleVisible` flips the turn's visibility.
     - Removing the last report of a turn removes the turn and its visibility entry.
     - `Remove(int)` on a missing turn returns false.
-    - **Note:** `Remove(DamageReport)` indexes `DamageReports[turn]` directly. It throws `KeyNotFoundException` when the turn no longer exists, for example when the delete button in `FormDamageReport.razor:191` is clicked twice on the last report of a turn. It should probably return false; fix it together with its test.
 11. **`DataHelper.Pack`/`Unpack` round trip** for `GameState`, `DamageReport` and `UnitEntry` with the production `JsonSerializerOptions`.
     - This guards the wire format between client and server across Api NuGet versions.
     - Also check that enums serialize as strings.

@@ -109,11 +109,16 @@ public class DamageReportContainer
     /// <returns><b>True</b> if the report was successfully removed, <b>false</b> otherwise.</returns>
     public bool Remove(DamageReport damageReport)
     {
-        var damageReportToRemove = DamageReports[damageReport.Turn].SingleOrDefault(d => d.Id == damageReport.Id);
-
-        if (DamageReports[damageReport.Turn].Remove(damageReportToRemove))
+        if (!DamageReports.TryGetValue(damageReport.Turn, out var damageReportsForTurn))
         {
-            if (DamageReports[damageReport.Turn].Count == 0)
+            return false;
+        }
+
+        var damageReportToRemove = damageReportsForTurn.SingleOrDefault(d => d.Id == damageReport.Id);
+
+        if (damageReportsForTurn.Remove(damageReportToRemove))
+        {
+            if (damageReportsForTurn.Count == 0)
             {
                 DamageReports.Remove(damageReport.Turn);
                 Visibility.Remove(damageReport.Turn);

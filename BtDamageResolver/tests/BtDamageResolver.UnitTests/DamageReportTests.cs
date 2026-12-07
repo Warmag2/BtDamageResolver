@@ -16,6 +16,26 @@ namespace Faemiyah.BtDamageResolver.UnitTests;
 internal class DamageReportTests
 {
     /// <summary>
+    /// Removing a report from a turn which no longer exists must report failure instead of throwing.
+    /// </summary>
+    [Test]
+    public void DamageReportContainerRemove_LastReportOfTurnAlreadyRemoved_ReturnsFalse()
+    {
+        // Arrange
+        var damageReport = new DamageReport { Turn = 3 };
+        var container = new DamageReportContainer();
+        container.Add(damageReport);
+        container.Remove(damageReport);
+
+        // Act
+        var removed = container.Remove(damageReport);
+
+        // Assert
+        removed.Should().BeFalse();
+        container.IsEmpty().Should().BeTrue();
+    }
+
+    /// <summary>
     /// A blank copy must preserve the members which identify the target and the event.
     /// </summary>
     [Test]
